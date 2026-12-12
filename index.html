@@ -360,6 +360,18 @@
   .sw.on .track { background: linear-gradient(#e89a3a, #a8551a); }
   .sw.on .knob { left: 27px; background: radial-gradient(circle at 35% 35%, #fff1c9, #ffbf5e); }
   .sw.pend .track { animation: blink .8s ease-in-out infinite; }
+  /* 📌 anpinnen (10:30, nur m00ri): leuchtet = steht bei jedem Dreh auf dem Rad */
+  .pinb { flex: none; width: 50px; min-height: 48px; border-radius: 8px; border: 1px solid var(--line); background: rgba(0,0,0,.25); font-size: 21px; line-height: 1; cursor: pointer;
+          filter: grayscale(1) opacity(.4); touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: filter .15s, background .15s; }
+  .pinb:hover { filter: grayscale(.3) opacity(.8); }
+  .pinb.on { filter: none; border-color: #c88a1e; background: rgba(200,138,30,.18); box-shadow: 0 0 10px rgba(255,170,60,.28); }
+  .pinb.pend { animation: blink .8s ease-in-out infinite; }
+  .pinb:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+  .pinbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--line2); border-radius: 8px; background: rgba(200,138,30,.06); font-size: 14.5px; line-height: 1.4; color: var(--muted); }
+  .pinbar span { flex: 1 1 220px; }
+  .pinbar.warn { border-color: #c88a1e; color: #ffd27a; }
+  body.modmode #pinBar { display: none !important; }
+  @media (max-width: 440px) { .frow { gap: 8px; padding-left: 10px; } .pinb { width: 42px; } .sw { min-width: 0; padding: 0 6px; gap: 6px; } .sw .swt { display: none; } }   /* Handy: Feldname braucht Platz */
   .ft.q { background: #5a3d08; border-color: #c88a1e; color: #ffd27a; }   /* vorgemerkt, geht ans Rad sobald es erreichbar ist */
   .wantbox { margin: 0 0 12px; padding: 10px 12px; border: 1px dashed #c88a1e; border-radius: 8px; background: rgba(200,138,30,.09); color: #ffd27a; font-size: 14.5px; line-height: 1.4; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .wantbox span { flex: 1 1 240px; }
@@ -459,6 +471,29 @@
     .screen { width: 200px; height: 113px; }
     .screen .c { width: 60px; }
   }
+  /* ---------- Sicherung: Warnung „Speicher verloren?“ (oben) und Wiederherstellen (Gefahrenzone) ---------- */
+  .snapalarm { grid-column: 1 / -1; min-width: 0; padding: 14px 16px; border-radius: 12px; border: 2px solid var(--red); background: linear-gradient(rgba(255,59,31,.24), rgba(110,18,6,.34)); color: #ffd2c4; box-shadow: 0 0 22px rgba(255,59,31,.35); }
+  .snapalarm .snaphead { font: 700 20px/1.2 var(--font); letter-spacing: 1px; color: #fff; }
+  .snapalarm .snapline { margin-top: 6px; font-size: 15.5px; line-height: 1.4; color: #ffe6dc; overflow-wrap: anywhere; }
+  .snapalarm .snapnow { margin-top: 2px; font-size: 14px; color: #ffb39e; }
+  .snapbtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .snapbtns .btn { white-space: normal; line-height: 1.15; }
+  .snapforce { margin-top: 10px; padding: 10px 12px; border: 1px dashed var(--bad); border-radius: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--warn); font-size: 14.5px; }
+  .snapforce span { flex: 1 1 220px; }
+  .snapalarm .snaphint { margin: 8px 0 0; font-size: 13px; color: #ffb39e; }
+  .snapbox { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line2); }
+  .snapbox > .btn { width: 100%; white-space: normal; line-height: 1.15; }
+  .snapbox p { margin: 6px 0 0; font-size: 13px; color: var(--dim); overflow-wrap: anywhere; }
+  .snapbox #snapDangerTxt { color: var(--muted); }
+  body.modmode #snapAlarm, body.modmode #snapBox { display: none !important; }
+  /* ---------- Marathon-Bilanz (Abspann im Rad): Knopf nur mit Hauptcode, Zahlen im Status ---------- */
+  .bilanzbox { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line2); }
+  .bilanzbox .btn { width: 100%; white-space: normal; line-height: 1.15; }
+  body.modmode #bilanzBox { display: none !important; }
+  .bzchips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bzline { margin-top: 8px; font-size: 14.5px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+  .bzline b { color: var(--amber-hi); }
+  .bzpart { margin-top: 8px; font-size: 13.5px; color: var(--warn); }
 </style>
 </head>
 <body>
@@ -501,6 +536,17 @@
   <!-- =================== HAUPTANSICHT =================== -->
   <!-- Oben links: was gerade läuft (lesen). Oben rechts: Steuerung + Felder (live tippen). Unten: Einrichtung & Technik (selten, zugeklappt). -->
   <main class="layout" id="main" hidden>
+    <div class="snapalarm" id="snapAlarm" role="alert" hidden>
+      <div class="snaphead">⚠ Rad hat seinen Speicher verloren?</div>
+      <div class="snapline" id="snapAlarmTxt"></div>
+      <div class="snapnow" id="snapAlarmNow"></div>
+      <div class="snapbtns">
+        <button type="button" class="btn big primary" id="btnSnapAlarm">↩ Stand wiederherstellen</button>
+        <button type="button" class="btn big" id="btnSnapHide">Ausblenden</button>
+      </div>
+      <div class="snapforce" id="snapForceA" hidden><span>Das Rad hat schon einen Stand. Trotzdem mit der Sicherung überschreiben?</span><button type="button" class="btn danger" id="btnSnapForceA">Trotzdem überschreiben</button></div>
+      <p class="snaphint">Zweimal tippen. Danach steht das Rad auf Pause: „Weiter“ drücken, wenn's losgeht. Ausblenden = der jetzige Stand gilt, die Sicherung bleibt unten in der Gefahrenzone.</p>
+    </div>
     <div class="col">
 
       <section class="panel" id="statusPanel">
@@ -550,6 +596,13 @@
               <div class="togo" id="gSrc"></div>
             </div>
           </div>
+          <div class="sect" id="bzSect" hidden>
+            <span class="lbl">Marathon-Bilanz <small class="sub" id="bzSince"></small></span>
+            <div class="bzchips" id="bzChips"></div>
+            <div class="bzline" id="bzTop"></div>
+            <div class="bzpart" id="bzPart" hidden></div>
+          </div>
+          <div class="connmsg warn" id="skewWarn" hidden></div>
           <div class="extra" id="extra"></div>
         </div>
       </section>
@@ -584,6 +637,10 @@
           <div class="hint" id="multiHint">2 bis 10. Immer nur einer gleichzeitig.</div>
           <div class="msg" id="multiMsg"></div>
         </div>
+        <div class="bilanzbox" id="bilanzBox" hidden>
+          <button type="button" class="btn big" id="btnBilanz" disabled>🎬 Bilanz zeigen</button>
+          <div class="hint" id="bilanzHint">Marathon-Bilanz als großer Abspann über den ganzen Bildschirm (60 bis 90 s). Drehs warten so lange, Subs zählen weiter.</div>
+        </div>
         <div class="stopbox">
           <button type="button" class="btn danger" id="btnStop">✖ Timer + Aufgaben löschen</button>
           <p class="stophint" id="stopHint">Löscht <b>ALLE</b> Timer und Aufgaben auf einmal (zweimal tippen). Einzelne lieber in der Liste mit ✔ abhaken.</p>
@@ -594,6 +651,7 @@
         <h2>Felder <span class="tag" id="fieldsCount"></span></h2>
         <p class="lead" id="fieldsLead">Schalte Felder live an oder aus. Mindestens 2 müssen an bleiben.</p>
         <div class="msg" id="fieldMsg"></div>
+        <div class="pinbar" id="pinBar" hidden><span id="pinTxt"></span><button type="button" class="btn" id="btnPinStd" hidden>📌 Pins auf Standard</button></div>
         <div class="offnote" id="fieldOff" hidden></div>
         <div class="wantbox" id="wantBox" hidden><span id="wantTxt"></span><button type="button" class="btn" id="btnWantDrop">Vormerkungen verwerfen</button></div>
         <div class="flist" id="fields"></div>
@@ -736,11 +794,17 @@
 
         <section class="panel" id="dangerPanel">
           <details class="fold">
-            <summary><h2>Gefahrenzone</h2><span class="sum">Alles auf Anfang · nur vor dem ersten Stream-Tag</span></summary>
+            <summary><h2>Gefahrenzone</h2><span class="sum">Alles auf Anfang · Letzten Stand wiederherstellen</span></summary>
             <div class="resetbox">
               <button type="button" class="btn danger" id="btnReset">⟲ Alles auf Anfang (vor dem Stream)</button>
               <p>Zähler 0, Drehs 0, Timer und Warteschlange leer, optionale Felder aus, Startphase an. Das Rad wartet dann wieder auf „Rad starten“. Deine übrige Feld-Auswahl und die aktiven Subs bleiben. Zweimal tippen. <b>Nur vor dem ersten Stream-Tag, an Tag 2 nie.</b></p>
               <p class="hint">Neuer Geheimcode nur im Notfall: oben rechts „Code ändern“.</p>
+            </div>
+            <div class="snapbox" id="snapBox">
+              <button type="button" class="btn" id="btnSnapDanger" disabled>↩ Letzten Stand wiederherstellen</button>
+              <p id="snapDangerTxt">Noch keine Sicherung: Die Fernbedienung merkt sich den Stand, sobald sich das Rad meldet.</p>
+              <div class="snapforce" id="snapForceD" hidden><span>Das Rad hat schon einen Stand. Trotzdem mit der Sicherung überschreiben?</span><button type="button" class="btn danger" id="btnSnapForceD">Trotzdem überschreiben</button></div>
+              <p>Für den Notfall: Kittns OBS hat den Speicher verloren oder „Alles auf Anfang“ war ein Versehen. Spielt Zähler, Drehs, Felder, offene Aufgaben und Timer zurück, danach steht das Rad auf Pause. Zweimal tippen.</p>
             </div>
           </details>
         </section>
@@ -978,7 +1042,7 @@ function mqttLink(url, { onMessage, onState, keepalive = 30 } = {}) {
   };
 }
 const MQ_URLS = (() => {                                           // MQTT-Broker (öffentlich, kostenlos, ohne Tageslimit), beide gleichzeitig
-  const v = new URLSearchParams(location.search).get("mqtt");     // ?mqtt=aus = nur ntfy.sh · ?mqtt=wss://a|wss://b = eigene Broker (Test)
+  const v = location.protocol === "https:" ? null : new URLSearchParams(location.search).get("mqtt");   // im Netz (GitHub) nie aus der Adresse: sonst gingen Befehle an fremde Server     // ?mqtt=aus = nur ntfy.sh · ?mqtt=wss://a|wss://b = eigene Broker (Test)
   if (v === "aus" || v === "off") return [];
   if (v) return v.split("|").filter(u => /^wss?:\/\/[^\s]+$/i.test(u)).slice(0, 4);
   return ["wss://broker.hivemq.com:8884/mqtt", "wss://broker.emqx.io:8084/mqtt"];
@@ -1021,7 +1085,7 @@ function cleanRelay(r) {
   r = String(r || "").trim().replace(/\/+$/, "");
   return /^https?:\/\/[^\s\/?#]+(\/[^\s?#]*)?$/i.test(r) ? r : null;
 }
-const urlRelay = cleanRelay(qs.get("relay"));                      // ?relay=… in der Adresse (zum Testen) hat Vorrang
+const urlRelay = location.protocol === "https:" ? null : cleanRelay(qs.get("relay"));                      // ?relay=… in der Adresse (zum Testen) hat Vorrang
 const relay = () => urlRelay || cleanRelay(store.relay) || DEFAULT_RELAY;
 const wsRelay = () => relay().replace(/^http/i, "ws");
 function relayWhere() {
@@ -1065,6 +1129,7 @@ let secret = null, topicCmd = "", topicSt = "";
 let cur = null;                       // neuester gültiger Status: { a, t, ref, skew }
 const pending = new Map();            // nonce → Eintrag
 let fieldPend = Object.create(null);  // label → { on, n }
+let pinPend = Object.create(null);    // label → { v, n } (📌 unterwegs ans Rad)
 const LIVE_MS = 150000;               // Status jünger = Rad erreichbar (über MQTT meldet es sich mindestens alle 2 Min)
 const wheelUp = () => !!cur && Date.now() - cur.ref < LIVE_MS;
 const want = () => store.want && typeof store.want === "object" && !Array.isArray(store.want) ? store.want : (store.want = {});   // vorgemerkte Felder: label → an/aus
@@ -1078,7 +1143,9 @@ let askFailed = false;                // letzte Statusabfrage blieb ohne Antwort
 let limitHit = false;
 let lastContact = Number(store.lastContact) || 0;   // letzter erfolgreich gesendeter Befehl (auch hello)
 let lastHelloTry = 0, helloOnOpenDone = false;
-let timerViews = [];
+let timerViews = [], timerSig = "";
+let pressOn = null, pressAt = 0, pressLater = false;                // Finger/Maus gerade auf einem Knopf der Liste: nicht neu aufbauen, sonst geht der Klick verloren
+const pressing = (id) => pressOn === id && Date.now() - pressAt < 3000;
 
 // ---------- Senden ----------
 function nonce() { const r = new Uint32Array(10); crypto.getRandomValues(r); return Array.from(r, x => ALPHA[x % ALPHA.length]).join(""); }
@@ -1098,6 +1165,7 @@ function describe(c, a) {
     case "reset":  return { title: "Alles auf Anfang" };
     case "field":  return { title: `Feld ${a.label} ${a.on ? "an" : "aus"}` };
     case "fields": return { title: `Vorgemerkte Felder ans Rad (${(a.list || []).length})` };
+    case "pin":    return { title: a.all ? "Pins auf Standard" : `📌 ${a.label} ${a.v ? "anpinnen" : "lösen"}` };
     case "multi":  return { title: `SUBS ×${a.n} für 5 Min` };
     case "pause":  return { title: a.on ? "Pause (Drehs + Timer)" : "Weiter (Drehs + Timer)" };
     case "cfg":
@@ -1110,6 +1178,8 @@ function describe(c, a) {
       if (a.k === "bomb")   return { title: a.v ? "Gift-Bomben-Show an" : "Gift-Bomben-Show aus" };
       if (a.k === "layout") return { title: a.v === "alt" ? "Rad: altes Layout (13 Felder)" : "Rad: Kategorien-Layout" };
       return { title: liveConf() ? "Anzeige zurück auf Live-Einstellungen" : "Anzeige zurück auf Link-Werte" };
+    case "restore": return { title: a.force ? "Stand trotzdem wiederherstellen" : "Letzten Stand wiederherstellen" };
+    case "bilanz": return { title: a.stop ? "Bilanz stoppen" : "Bilanz zeigen" };
     case "status": return { title: "Status holen" };
     default:       return { title: "Hallo ans Rad" };
   }
@@ -1117,9 +1187,10 @@ function describe(c, a) {
 const asking = () => [...pending.values()].some(e => (e.c === "hello" || e.c === "status") && (e.state === "sending" || e.state === "wait"));
 
 function send(c, a = {}) {
+  if (c === "reset" || c === "set") try { snapOwn(c); } catch (x) {}   // Sicherung: eigenes Zurücksetzen ist kein „Speicher verloren“
   if (!secret) return null;
   const w = String(store.name || "").trim().slice(0, 24);          // Name fürs Protokoll im Rad (optional)
-  const n = nonce(), p = JSON.stringify({ c, a, t: Date.now(), n, ...(w ? { w } : {}) });
+  const n = nonce(), p = JSON.stringify({ c, a, t: Date.now() - (Number.isFinite(srvOff) ? srvOff : 0), n, ...(w ? { w } : {}) });   // Serverzeit: falsche Uhr am Gerät stört nicht
   const e = { n, c, a, ...describe(c, a), state: "sending", silent: c === "hello", el: null, timer: 0, hide: 0 };
   pending.set(n, e); setTimeout(() => pending.delete(n), 10 * 60000);
   if (c === "hello" || c === "status") askFailed = false;
@@ -1147,6 +1218,7 @@ async function post(e, body, sec) {
   settle(e);
 }
 function settle(e) {                                              // Befehl ist fertig (Antwort, Zeitüberschreitung oder Fehler)
+  if (e.c === "restore") try { snapSettled(e); } catch (x) {}   // Sicherung: abgelehnt → Knopf „Trotzdem überschreiben“
   if (e.c === "field" && fieldPend[e.a.label] && fieldPend[e.a.label].n === e.n) {
     delete fieldPend[e.a.label];
     if (e.state !== "done") setWant(e.a.label, !!e.a.on);     // kam nicht an: vormerken, geht beim nächsten Lebenszeichen vom Rad raus
@@ -1156,10 +1228,14 @@ function settle(e) {                                              // Befehl ist 
     wantSent = null;
     if (e.state === "done" && Object.keys(want()).length && wheelUp()) setTimeout(flushWant, 0);   // inzwischen Geschaltetes gleich hinterher
   }
+  if (e.c === "pin" && !e.a.all && pinPend[e.a.label] && pinPend[e.a.label].n === e.n) delete pinPend[e.a.label];
+  if (e.c === "pin" && e.a.all && pinPend["§alle"] && pinPend["§alle"].n === e.n) delete pinPend["§alle"];
+  if (e.c === "pin" && cur) renderOnRad();                         // 📌-Marken unter „Gerade auf dem Rad“ wieder auf den echten Stand
   if (e.c === "multi") renderMulti();
+  if (e.c === "bilanz" && bzPend && bzPend.n === e.n) { bzPend = null; renderBilanz(); }
   if (e.c === "pause" && pausePend && pausePend.n === e.n) pausePend = null;
   if (e.c === "cfg" && cfgPend[e.a.k] && cfgPend[e.a.k].n === e.n) delete cfgPend[e.a.k];
-  if ((e.c === "hello" || e.c === "status") && e.state !== "done") askFailed = true;
+  if ((e.c === "hello" || e.c === "status") && e.state !== "done") { askFailed = true; if (cur && !wantSent && Object.keys(want()).length) flushWant(); }   // keine Antwort aufs Nachfragen: Vorgemerktes trotzdem schicken (Rad beantwortet Mod-hellos evtl. nur über MQTT)
   showEntry(e); renderFields(); renderControls(); renderCfg(); renderSeen();
 }
 function resolveReply(n, msg) {
@@ -1198,7 +1274,7 @@ function chatBox(cmd) {
 function dropEntry(e) { clearTimeout(e.hide); if (e.el) e.el.remove(); e.el = null; e.gone = true; }
 function placeToast(el) { const dock = $("dock"); dock.append(el); while (dock.children.length > 3) dock.firstElementChild.remove(); }
 // Antworten, mit denen das Rad einen Befehl ablehnt (Texte aus CMD.* und rcHandle in metro-rad.html): dann „⚠ nicht ausgeführt“ statt „✔ erledigt“
-const REFUSED = /^(Nichts umgeschaltet|Läuft schon:|Nichts zum Starten|[\s\S]* läuft schon$|inaktiv$|unbekannt$|keine Zahl|Zahl ungültig|Wert ungültig|Nichts offen|Welches\?|Feld „[\s\S]*“ nicht gefunden|Mindestens 2 |Rad läuft schon|Startphase ist im Link abgeschaltet|Einstellungen zu groß|Konnte die Einstellungen nicht)/;
+const REFUSED = /^(Keine Bilanz am Laufen|Bilanz ging nicht|Rad hat schon einen Stand|Sicherung (?:ungültig|zu groß)|Das Rad dreht gerade|Nichts umgeschaltet|Läuft schon:|Nichts zum Starten|[\s\S]* läuft schon$|inaktiv$|unbekannt$|keine Zahl|Zahl ungültig|Wert ungültig|Nichts offen|Welches\?|Feld „[\s\S]*“ nicht gefunden|Mindestens 2 |Rad läuft schon|Startphase ist im Link abgeschaltet|Einstellungen zu groß|Konnte die Einstellungen nicht|Höchstens \d+ Felder angepinnt|Pins stehen schon auf Standard|Geht nur mit m00ris Hauptcode|Mods können nur)/;
 const refused = (msg) => typeof msg === "string" && REFUSED.test(msg.trim());
 function showEntry(e) {
   if (e.silent || e.gone) return;
@@ -1244,7 +1320,8 @@ async function copyText(txt, btn) {
 
 // ---------- Verbindung zum Relay (WebSocket auf das Status-Topic) ----------
 let ws = null, wsState = "off", backoff = 1000, retryTimer = 0, retryAt = 0, lastAct = 0, lastId = null;
-let srvOff = NaN, offNew = Infinity;  // hiesige Uhr minus Serveruhr (ms), geschätzt aus open/keepalive
+let jumpCand = null;                 // Kandidat für „Kittns Uhr wurde zurückgestellt“
+let srvOff = NaN, offNew = Infinity, clkBase = Date.now() - performance.now();  // hiesige Uhr minus Serveruhr (ms), geschätzt aus open/keepalive
 function setWs(s) { wsState = s; renderRelay(); }
 function disconnect() {
   clearTimeout(retryTimer); retryTimer = 0;
@@ -1288,6 +1365,7 @@ function onWsMessage(data) {
   if (!p || p.c !== "status" || !p.a || typeof p.a !== "object") return;
   takeStatus(p, m);
 }
+const lblHash = (fl) => { let h = 0; for (const ch of fl.map(x => String(Array.isArray(x) ? x[0] : "")).join("|")) h = (Math.imul(h, 31) + ch.codePointAt(0)) | 0; return (h >>> 0).toString(36); };   // gleiche Rechnung wie rcLblHash im Rad
 function takeStatus(p, m) {
   const a = p.a, recv = Date.now();
   // Bezugszeit in hiesiger Uhr: normal `at` vom Rad. Gehen die Uhren der beiden PCs auseinander, gilt die ntfy-Serverzeit.
@@ -1296,18 +1374,41 @@ function takeStatus(p, m) {
   const at = Number(a.at);
   const ref = Number.isFinite(at) && Math.abs(at - est) < 8000 ? Math.min(at, recv) : est;
   const skew = Number.isFinite(at) ? ref - at : 0;
-  const t = Number(p.t) || at || 0;
-  if (t > recv + 300000) return;                                    // Zeitstempel weit in der Zukunft: gefälscht oder kaputt
-  if (!cur || t >= cur.t) {
-    cur = { a, t, ref, skew, fields: normFields(a), cats: normCats(a), wheel: new Set(Array.isArray(a.wheel) ? a.wheel.map(String) : []) };
+  const pt = Number(p.t) || at || 0, t = pt + skew;                 // in hiesiger Uhr (gleicht eine falsch gehende Uhr bei Kittn aus)
+  if (cur && pt === cur.pt && p.n === cur.n) { if (a.reply != null) resolveReply(String(a.reply), a.msg); return; }   // dieselbe Meldung über den 2. Weg: nichts neu aufbauen
+  if (t > recv + 300000) { if (a.reply != null) resolveReply(String(a.reply), a.msg); return; }   // Zeitstempel weit in der Zukunft: kaputt
+  const prevA = cur ? cur.a : (fsrc() || {}).a, prevRef = cur ? cur.ref : 0;
+  if (prevA && Number(a.fv) >= 2) {                                 // gekürzter ntfy-Status (zu groß): Weggelassenes vom letzten Stand (oder Feld-Cache) behalten
+    for (const k of Array.isArray(a.cut) ? a.cut.map(String) : ["wheel", "cats", "klang", "source"]) if (!(k in a) && k in prevA) {
+      a[k] = k === "timers" && Array.isArray(prevA.timers)          // Timer: Restzeit bis jetzt weiterrechnen, Abgelaufenes weglassen
+        ? prevA.timers.map(x => x && !x.w && !x.h && !prevA.paused && (!x.o || x.run) ? { ...x, left: Math.round(Number(x.left) - (ref - prevRef) / 1000) } : x).filter(x => !x || x.o || x.w || x.h || x.left > 0)
+        : prevA[k];
+    }
+    if (Array.isArray(a.cut) && a.cut.includes("fields") && typeof a.fo === "string" && Array.isArray(a.fields) && a.fo.length === a.fields.length && (a.fh == null || String(a.fh) === lblHash(a.fields)))
+      a.fields = a.fields.map((x, i) => { if (!Array.isArray(x)) return x; const y = x.slice(); y[1] = a.fo[i] === "1" ? 1 : 0; if (typeof a.fp === "string" && a.fp[i]) { if (a.fp[i] === "-") y.length = Math.min(y.length, 6); else y[6] = Number(a.fp[i]); } return y; });   // an/aus + 📌 aus der Kurzform
+    else if (!cur && typeof a.fo === "string") delete a.fields;  // Kurzform passt nicht zum Cache (Felder geändert): lieber leer als alter Stand
+  }
+  const hatch = !!cur && pt < cur.pt && t > cur.t + 15000;           // ältere Rad-Uhr, aber hier viel neuer: Uhr zurückgestellt ODER verspätete Kopie
+  if (hatch && !(jumpCand && Math.abs(skew - jumpCand.skew) < 2000 && ((jumpCand.n && jumpCand.n === p.n) || recv - jumpCand.recv >= 1000) && recv - jumpCand.recv < 150000)) {
+    jumpCand = { skew, recv, n: Number.isFinite(m.time) ? null : p.n };   // n nur bei Live-MQTT: dieselbe Meldung über den 2. Broker zählt als Bestätigung;                                     // erst glauben, wenn eine 2. Meldung dieselbe neue Uhr zeigt
+    if (a.reply != null) resolveReply(String(a.reply), a.msg);
+    return;
+  }
+  if (!cur || pt >= cur.pt || hatch) {
+    jumpCand = null;
+    cur = { a, t, pt, n: p.n, ref, skew, fields: normFields(a), cats: normCats(a), wheel: new Set(Array.isArray(a.wheel) ? a.wheel.map(String) : []) };
     if (cur.fields.length) {                                     // Felder merken: so kann man sie auch schalten, wenn das Rad nicht erreichbar ist
-      const c = { fv: a.fv, fields: a.fields, cats: a.cats, at: ref, T: topicCmd };
+      const c = { fv: a.fv, fields: a.fields, cats: a.cats, cfg: a.cfg && typeof a.cfg === "object" ? { layout: a.cfg.layout } : undefined, wheelSize: a.wheelSize, caps: a.caps, at: ref, T: topicCmd };
       if (!store.fcache || JSON.stringify(store.fcache) !== JSON.stringify(c)) { store.fcache = c; fcache = undefined; }
       const w = want(); for (const f of cur.fields) if (f.label in w && !!w[f.label] === f.on) delete w[f.label];   // schon so: nichts mehr zu tun
       saveStore();
     }
+    try { snapTake(a, t); } catch (x) {}                              // Sicherung: letzten guten Stand merken / warnen (Wunsch m00ri 12.12.)
     askFailed = false; renderStatus();
     if (Date.now() - ref < 30000) flushWant();                   // Rad hat sich gerade gemeldet: Vorgemerktes jetzt schicken
+  } else if (cur && Array.isArray(cur.a.cut) && cur.a.cut.includes("wheel") && !cur.wheel.size && Array.isArray(a.wheel) && cur.pt - pt < 120000) {
+    for (const k of ["wheel", "klang", "source"]) if (!(k in cur.a) && k in a) cur.a[k] = a[k];   // ältere volle Meldung: Weggelassenes daraus nachtragen
+    cur.wheel = new Set(a.wheel.map(String)); renderStatus();
   }
   if (a.reply != null) resolveReply(String(a.reply), a.msg);
 }
@@ -1351,7 +1452,14 @@ function renderStatus() {
     cg.hidden = !st; if (st) { cg.textContent = st.go ? "Rad gestartet" : "▶ wartet auf Start"; cg.className = "chip" + (st.go ? "" : " warn"); }
     const cp = $("chipPause"); cp.textContent = a.paused ? "⏸ Pause: Drehs + Timer stehen" : "Pause aus"; cp.className = "chip" + (a.paused ? " warn" : "");
 
+    { const sw = $("skewWarn"), mins = Math.round(Math.abs(Number(cur.skew) || 0) / 60000);
+      sw.hidden = !(Math.abs(Number(cur.skew) || 0) > 90000);
+      if (!sw.hidden) sw.textContent = `⚠ Die Uhr auf Kittns PC und die auf diesem Gerät liegen ca. ${mins} Min auseinander. Ab 3 Min kommen Befehle nicht mehr an: an beiden Geräten die Uhrzeit automatisch stellen (Windows: Einstellungen → Zeit und Sprache → Jetzt synchronisieren).`; }
     const timers = Array.isArray(a.timers) ? a.timers.filter(x => x && x.label) : [];
+    const tsig = JSON.stringify([!!a.paused, !!q, timers.map(tm => [tm.label, tm.mult, tm.w, tm.h, tm.o, tm.n, tm.sd, tm.sdb, tm.s, tm.run, Number(tm.left) > 0])]);
+    if (tsig === timerSig && timerViews.length === timers.length) timers.forEach((tm, i) => { const tv = timerViews[i]; tv.left = tv.op ? (tv.run ? Number(tm.left) || 0 : 0) : Number(tm.left) || 0; });   // nur die Restzeiten
+    else if (pressing("timers")) pressLater = true;                  // Finger gerade auf einem Knopf: Liste nicht austauschen
+    else { timerSig = tsig;
     timerViews = [];
     $("timers").replaceChildren(...[
       a.paused && timers.length ? h("p", { class: "pausenote", text: "⏸ Pause: Die Timer stehen still, bis jemand „Weiter“ drückt." }) : null,
@@ -1361,12 +1469,13 @@ function renderStatus() {
         if (op) {                                                  // Aufgabe ohne Timer: bleibt stehen, bis jemand abhakt
           const sek = Math.round(Number(tm.s)) || 0, run = !!tm.run;   // Sekunden-Aufgabe (z. B. AUF EINEM BEIN): erst starten, dann hakt sie sich selbst ab
           cd.textContent = sek ? (run ? "⏱ läuft" : "▶ wartet auf Start") : op === 2 ? (q ? "⏳ Rad wartet" : "📌 bis abgehakt · hält den nächsten Dreh auf") : "📌 bis abgehakt";   // „Rad wartet“ nur, wenn wirklich ein Dreh ansteht
+          if (!sek && Number(tm.sd) > 0) cd.textContent = typeof tm.sdb === "string" && tm.sdb ? `📌 +5 pro Sub bis ${tm.sdb}` : "📌 jetzt abzahlen";   // SPORTSCHULDEN zählt sich selbst hoch
           const go = sek && !run ? h("button", { type: "button", class: "okbtn gobtn", text: `▶ Starten (${sek} s)`,
             title: `Startet die ${sek} Sekunden. Solange halten die anderen Timer an (Cam-Filter und ×2/×5 laufen weiter). Danach hakt sich die Aufgabe selbst ab.`,
             onclick: (ev) => { cool(ev.currentTarget, 2500); send("taskgo", { label: tm.label }); } }) : null;
           const ok = h("button", { type: "button", class: "okbtn", text: "✔ erledigt", title: sek ? "Ohne Countdown sofort abhaken" : "Aufgabe abhaken",
             onclick: (ev) => { cool(ev.currentTarget, 2500); send("done", { label: tm.label }); } });
-          const row = h("div", { class: "timer task" + (op === 2 ? " block" : "") }, h("b", { text: tm.label + (Number(tm.n) > 0 ? ` · ${Math.round(Number(tm.n))} Subs` : "") }), cd, go, ok);
+          const row = h("div", { class: "timer task" + (op === 2 ? " block" : "") }, h("b", { text: tm.label + (Number(tm.n) > 0 ? ` · ${Math.round(Number(tm.n))} Subs` : "") + (Number(tm.sd) > 0 ? ` · ${Math.round(Number(tm.sd))} Squats` : "") }), cd, go, ok);
           timerViews.push({ row, cd, ok, left: run ? Number(tm.left) || 0 : 0, op, run });
           return row;
         }
@@ -1375,7 +1484,7 @@ function renderStatus() {
         const row = h("div", { class: "timer" + (wq ? " waitq" : hd ? " held" : "") }, h("b", { text: tm.label }), m > 1 ? h("span", { class: m >= 5 ? "xm x5" : "xm", text: "×" + m }) : null, cd, ok);
         timerViews.push({ row, cd, ok, left: Number(tm.left) || 0, wq, hd });
         return row;
-      }) : [h("div", { class: "none", text: "Gerade ist nichts offen." })])].filter(Boolean));
+      }) : [h("div", { class: "none", text: "Gerade ist nichts offen." })])].filter(Boolean)); }
 
     if (a.last) {
       const at = Number(a.lastAt), st = styleOf(a.last);
@@ -1468,13 +1577,14 @@ function normFields(a) {
   const v2 = Number(a.fv) >= 2, out = [];
   for (const x of a.fields) {
     let f = null;
-    if (Array.isArray(x)) f = { label: x[0], on: x[1] === true || Number(x[1]) === 1, kind: x[2], min: x[3], style: x[4], kat: x[5] };
+    if (Array.isArray(x)) f = { label: x[0], on: x[1] === true || Number(x[1]) === 1, kind: x[2], min: x[3], style: x[4], kat: x[5], pinx: x[6] === 1 || x[6] === 0 ? !!x[6] : null };
     else if (x && typeof x === "object") f = { label: x.label, on: !!x.on, kind: "kind" in x ? x.kind : x.optional ? "o" : v2 ? "" : "f", min: x.min, style: x.style, kat: x.kat };
     if (!f || typeof f.label !== "string" || !f.label) continue;
     f.kind = f.kind === "f" || f.kind === "o" ? f.kind : "";       // altes Format: alles außer optional steht immer drauf (mit Kategorien: "f" = "")
     f.min = Math.max(0, Number(f.min) || 0);
     f.style = STYLES.includes(f.style) ? f.style : "";
     f.kat = typeof f.kat === "string" ? f.kat : "";                // Kategorie-Schlüssel, z. B. "kampf" ("" = keine)
+    if (typeof f.pinx !== "boolean") f.pinx = null;                 // null = Standard (fix + optionale), sonst von m00ri angepinnt/gelöst
     out.push(f);
   }
   return out;
@@ -1495,7 +1605,7 @@ function normCats(a) {
 function loadFcache() {
   const c = store.fcache;
   if (!c || typeof c !== "object" || c.T !== topicCmd) return null;
-  const a = { fv: c.fv, fields: c.fields, cats: c.cats }, fields = normFields(a);
+  const a = { fv: c.fv, fields: c.fields, cats: c.cats, cfg: c.cfg, wheelSize: c.wheelSize, caps: c.caps }, fields = normFields(a);
   return fields.length ? { a, fields, cats: normCats(a), wheel: new Set(), ref: Number(c.at) || 0, cached: true } : null;
 }
 const fsrc = () => cur || (fcache === undefined ? (fcache = loadFcache()) : fcache);
@@ -1522,36 +1632,46 @@ function renderOnRad() {
   const wl = cur && cur.wheel ? [...cur.wheel] : [];
   $("radSect").hidden = !wl.length; if (!wl.length) return;
   const alt = altLay(), fm = new Map((cur.fields || []).map(f => [f.label, f]));
-  const pin = alt ? wl.filter(l => { const f = fm.get(l); return !!f && (f.kind === "f" || f.kind === "o"); }) : [], rest = wl.filter(l => !pin.includes(l));
+  const pin = alt ? wl.filter(l => { const f = fm.get(l); return !!f && pinEff(f); }) : [], rest = wl.filter(l => !pin.includes(l));
   $("onRad").replaceChildren(...pin.map(l => h("span", { class: "fx", text: "📌 " + l, title: "Steht bei jedem Dreh drauf" })),
     ...rest.map(l => h("span", { text: l, title: alt ? "Diesmal zufällig dabei" : "Diesmal für seine Kategorie gezogen" })));
   $("radCount").textContent = `– ${wl.length} Felder`;
   $("radHint").textContent = alt
-    ? `📌 = immer dabei. Die anderen ${rest.length} werden vor jedem Dreh neu aus den angeschalteten gezogen.`
+    ? `📌 = immer dabei${isModCode(secret) ? "" : " (anpinnen unten bei den Feldern)"}. Die anderen ${rest.length} werden vor jedem Dreh neu aus den angeschalteten gezogen.`
     : "Je Kategorie eins, auf dem Rad verdeckt. Wird vor jedem Dreh neu gezogen.";
 }
+// 📌 (10:30): angepinnt = steht im alten Layout bei jedem Dreh drauf (solange an). Standard: feste (f) und optionale (o), sonst wie m00ri es gesetzt hat.
+const pinEff = (f) => pinPend[f.label] ? !!pinPend[f.label].v : f.pinx !== null && f.pinx !== undefined ? !!f.pinx : f.kind === "f" || f.kind === "o";
+const pinCap = () => !!cur && String(cur.a.caps || "").split(",").includes("pin");
+const pinUi = () => !isModCode(secret) && altLay() && pinCap();      // Mods pinnen nicht (das Rad lehnt es auch ab)
 const altLay = () => { const s = fsrc(); return !!(s && s.a && s.a.cfg && s.a.cfg.layout === "alt"); };   // Rad zeigt das alte 13er-Layout
 const STYLE_TAG = { gold: ["Joker", "Goldenes Feld"], rad: ["Jackpot", "Grünes Feld"], duel: ["Duell", "Chat-Duell: Der Chat stimmt ab"], miau: ["Chat-Alarm", "Der Chat muss zusammen 100× MEOW oder GO KITTN (das Rad entscheidet 50/50) schreiben, geschafft = Bonus-Dreh"] };
 function fieldRow(f, active, wheel, kat) {                           // kat: Rad mit Kategorien
-  const on = fieldOn(f), pend = !!fieldPend[f.label], modLock = isModCode(secret) && f.kind !== "o", locked = modLock || (on && active <= 2), onWheel = wheel.has(f.label);
+  const on = fieldOn(f), pend = !!fieldPend[f.label] || !!(wantSent && wantSent.list.some(([l]) => l === f.label)), modLock = isModCode(secret) && f.kind !== "o", locked = modLock || (on && active <= 2), onWheel = wheel.has(f.label);
   const tags = [];
   if (f.label in want()) tags.push(h("span", { class: "ft q", text: "vorgemerkt", title: `Wird ans Rad geschickt, sobald es erreichbar ist (dort gerade: ${f.on ? "an" : "aus"})` }));
   if (onWheel) tags.push(h("span", { class: "ft wh", text: "auf dem Rad", title: "Stand beim letzten Dreh auf dem Rad" }));
   if (f.style) tags.push(h("span", { class: "ft " + f.style, text: STYLE_TAG[f.style][0], title: STYLE_TAG[f.style][1] }));
-  if (kat && f.kind === "o") tags.push(h("span", { class: "ft opt", text: "optional", title: altLay() ? "Startet aus. Angeschaltet steht es fest auf dem Rad" : "Startet aus. Angeschaltet kommt es in seiner Kategorie dreifach so oft" }));
+  if (kat && f.kind === "o") tags.push(h("span", { class: "ft opt", text: "optional", title: altLay() ? (pinEff(f) ? "Startet aus. Angeschaltet steht es fest auf dem Rad" : "Startet aus. Von m00ri gelöst: kommt angeschaltet nur zufällig aufs Rad") : "Startet aus. Angeschaltet kommt es in seiner Kategorie dreifach so oft" }));
   if (f.min > 0) tags.push(h("span", { class: "ft", text: `${f.min} Min` }));
   const tip = modLock ? "Mods schalten nur optionale Felder. Den Rest schaltet m00ri." : locked ? "Mindestens 2 Felder müssen an bleiben"
-    : kat ? (on ? "Ausschalten" : f.kind === "o" ? (altLay() ? "Anschalten: steht dann fest auf dem Rad" : "Anschalten: kommt dann in seiner Kategorie dreifach so oft") : "Anschalten")
+    : kat ? (on ? (altLay() && pinCap() ? "Ausschalten: kommt sofort vom Rad (läuft gerade ein Dreh: danach)" : "Ausschalten") : altLay() ? (pinEff(f) ? "Anschalten: steht dann fest auf dem Rad" : "Anschalten") : f.kind === "o" ? "Anschalten: kommt dann in seiner Kategorie dreifach so oft" : "Anschalten")
     : f.kind === "" ? (on ? "Aus dem Topf nehmen" : "Zurück in den Topf legen")
     : f.kind === "o" ? (on ? "Ausschalten" : "Anschalten: steht dann fest auf dem Rad")
     : (on ? "Ausschalten" : "Anschalten");
+  const pinned = pinEff(f), ppend = !!pinPend[f.label] || !!pinPend["§alle"];
+  const pinBtn = pinUi() ? h("button", { type: "button", class: "pinb" + (pinned ? " on" : "") + (ppend ? " pend" : ""), "aria-pressed": String(pinned), "aria-label": `${f.label} anpinnen`, "data-label": "§pin:" + f.label,
+      title: pinned ? (on ? "Angepinnt: steht bei jedem Dreh auf dem Rad. Antippen = lösen (kommt dann nur noch zufällig)" : "Angepinnt: steht bei jedem Dreh auf dem Rad, sobald es an ist. Antippen = lösen")
+        : on ? "Anpinnen: steht dann bei jedem Dreh auf dem Rad" : "Anpinnen: wird angeschaltet und steht dann bei jedem Dreh auf dem Rad", onclick: () => togglePin(f.label), text: "📌" }) : null;
   return h("div", { class: "frow" + (on ? "" : " off") + (f.style ? " st-" + f.style : "") + (onWheel ? " onwheel" : "") },
     h("div", { class: "fl" }, h("b", { text: f.label }), tags.length ? h("div", { class: "ftags" }, tags) : null),
+    pinBtn,
     h("button", { type: "button", role: "switch", "aria-checked": String(on), "aria-label": f.label, "data-label": f.label,
         class: "sw" + (on ? " on" : "") + (pend ? " pend" : "") + (locked ? " locked" : ""), title: tip, onclick: () => toggleField(f.label) },
       h("span", { class: "track" }, h("span", { class: "knob" })), h("span", { class: "swt", text: pend ? "…" : on ? "an" : "aus" })));
 }
 function renderFields() {
+  if (pressing("fields")) { pressLater = true; return; }
   const src = fsrc(), list = fieldList(), active = list.filter(fieldOn).length, wheel = src ? src.wheel : new Set();
   const ae = document.activeElement, focused = ae && ae.dataset ? ae.dataset.label : null;
   const size = src ? Math.round(Number(src.a.wheelSize)) || 13 : 13, hasPot = list.some(f => f.kind === "");
@@ -1564,8 +1684,8 @@ function renderFields() {
   if (wl.length) $("wantTxt").textContent = `⏳ Vorgemerkt: ${wl.map(l => l + " " + (want()[l] ? "an" : "aus")).join(", ")}. ` + (wantSent ? "Wird gerade ans Rad geschickt…" : up ? "Geht gleich ans Rad." : "Geht ans Rad, sobald es erreichbar ist (OBS mit dem Rad läuft).");
   $("fieldsCount").textContent = list.length ? `${active} von ${list.length} an` : "";
   const lead = cats && altLay()                                      // [kurzer Text, ausführlich als Tooltip]
-    ? [`Altes Layout: ${size} Felder pro Dreh (feste + angeschaltete optionale + Rest zufällig), breiter = kommt öfter. Aus = kommt nicht aufs Rad. Mindestens 2 bleiben an.`,
-       `Pro Dreh stehen ${size} Felder mit Namen auf dem Rad, unterschiedlich breit (breiter = kommt öfter): die festen (SUBS ×2, SUBS ×5, KITTN GIFTET, QUERSCHLÄGER, CHAT-DUELL), die angeschalteten optionalen und der Rest zufällig.`]
+    ? [`Altes Layout: ${size} Felder pro Dreh (📌 angepinnte + Rest zufällig), breiter = kommt öfter. Aus = ${pinCap() ? "kommt sofort vom Rad" : "kommt ab dem nächsten Dreh nicht mehr aufs Rad"}. Mindestens 2 bleiben an.`,
+       `Pro Dreh stehen ${size} Felder mit Namen auf dem Rad, unterschiedlich breit (breiter = kommt öfter): die angepinnten (Standard: SUBS ×2, SUBS ×5, KITTN GIFTET, QUERSCHLÄGER, CHAT-DUELL und angeschaltete optionale) und der Rest zufällig.`]
     : cats
     ? ["Pro Dreh ein Feld je Kategorie, verdeckt. Aus = kommt nicht aufs Rad. Optionale starten aus, an = in ihrer Kategorie 3× so oft. Mindestens 2 bleiben an.",
        "Auf dem Rad steht nur das Zeichen der Kategorie, jede ist ein gleich großes Stück. Das Feld dahinter wird verdeckt gezogen."]
@@ -1573,6 +1693,17 @@ function renderFields() {
     ? [`${size} Felder pro Dreh: feste, angeschaltete optionale, Rest zufällig aus dem Topf. Mindestens 2 bleiben an.`, ""]
     : ["Schalte Felder live an oder aus. Mindestens 2 müssen an bleiben.", ""];
   $("fieldsLead").textContent = lead[0]; $("fieldsLead").title = lead[1];
+  { // 📌-Leiste (nur m00ri, altes Layout): wie viele angepinnt, Standard wiederherstellen
+    const pb = $("pinBar"), show = !isModCode(secret) && !!cats && altLay() && list.length > 0;
+    pb.hidden = !show;
+    if (show) {
+      const n = list.filter(f => fieldOn(f) && pinEff(f)).length, own = list.some(f => f.pinx !== null), big = n > size;
+      pb.classList.toggle("warn", !pinCap() || big);
+      $("pinTxt").textContent = !pinCap() ? "📌 Anpinnen geht, sobald Kittn das Rad neu geladen hat (OBS: an der Rad-Quelle „Cache der aktuellen Seite aktualisieren“)."
+        : `📌 ${n} angepinnt (stehen bei jedem Dreh drauf)` + (n > 24 ? `: mehr als 24, pro Dreh kommen nur 24 davon drauf.` : big ? `: mehr als ${size}, das Rad wird dafür größer. Höchstens 24.` : `, ${size - n} Plätze zufällig.`) + " Tippe 📌 bei einem Feld zum Anpinnen oder Lösen.";
+      $("btnPinStd").hidden = !pinCap() || !own;
+    }
+  }
   const cnt = (arr) => `${arr.length} ${arr.length === 1 ? "Feld" : "Felder"}, ${arr.filter(fieldOn).length} an`;
   const groups = cats ? catGroups(list, cats, active, wheel, cnt) : [];
   const fix = cats ? [] : list.filter(f => f.kind === "f"), opt = cats ? [] : list.filter(f => f.kind === "o"), pot = cats ? [] : list.filter(f => f.kind === "");
@@ -1595,7 +1726,7 @@ function renderFields() {
     groups.push(d);
   }
   $("fields").replaceChildren(...groups);
-  if (focused != null) { const b = [...$("fields").querySelectorAll("[data-label]")].find(x => x.dataset.label === focused); if (b) b.focus(); }
+  if (focused != null) { const b = [...$("fields").querySelectorAll("[data-label]")].find(x => x.dataset.label === focused); if (b) b.focus({ preventScroll: true }); }
 }
 // Kategorien: je ein aufklappbarer Abschnitt (Farbstreifen, Zähler, was gerade auf dem Rad steht), Felder ohne bekannte Kategorie unter „Sonstige“.
 // Welche Abschnitte offen sind, merkt sich store.catOpen (Schlüssel → true).
@@ -1768,9 +1899,10 @@ function renderRelay() {
 }
 function tick() {
   const now = Date.now();
+  { const cb = now - performance.now(); if (Math.abs(cb - clkBase) > 5000) { offNew = Infinity; srvOff = NaN; } clkBase = cb; }   // Uhr am Gerät verstellt: Serverzeit neu schätzen
   if (cur) for (const tv of timerViews) {
     if (tv.op) {                                                   // Aufgabe ohne Timer: kein Countdown (außer gestartete Sekunden-Aufgabe)
-      if (tv.run) { const r = tv.left - (now - cur.ref) / 1000; tv.cd.textContent = r > 0 ? "⏱ " + fmtDur(r) + " · hakt sich selbst ab" : "⏱ gleich erledigt"; }
+      if (tv.run) { const r = cur.a.paused ? tv.left : tv.left - (now - cur.ref) / 1000; tv.cd.textContent = r > 0 ? (cur.a.paused ? "⏸ " : "⏱ ") + fmtDur(r) + " · hakt sich selbst ab" : "⏱ gleich erledigt"; }
       continue;
     }
     const frozen = !!cur.a.paused || tv.hd || tv.wq;               // Pause / angehalten / wartet: left ist die eingefrorene Restzeit
@@ -1778,12 +1910,14 @@ function tick() {
     tv.cd.textContent = tv.wq ? "wartet · " + fmtDur(rest) : rest > 0 ? (frozen ? "⏸ " : "") + fmtDur(rest) : "abgelaufen";
     tv.row.classList.toggle("over", rest <= 0);
     tv.row.classList.toggle("frozen", frozen && rest > 0);
+    if (rest > 0 && tv.ok.dataset.over === "1") { delete tv.ok.dataset.over; tv.ok.disabled = false; tv.ok.title = "Timer jetzt beenden"; }
     if (rest <= 0 && !tv.wq && tv.ok.dataset.over !== "1") {      // abgelaufen: nichts mehr zu beenden (wartende Timer kann man weiter streichen)
       tv.ok.dataset.over = "1"; tv.ok.disabled = true; tv.ok.title = "Schon abgelaufen, nichts mehr abzuhaken";
     }
   }
   if (ws && now - lastAct > WATCHDOG) { disconnect(); scheduleRetry(); }      // Wächter
   if (document.visibilityState === "visible") helloIfDue(HELLO_EVERY);        // alle 15 Min melden, solange sichtbar
+  try { renderBilanz(); } catch (e) {}                              // Marathon-Bilanz: Zahlen + Knopf (Restzeit)
   renderSeen();
   if (upShown !== null && upShown !== wheelUp()) renderFields();   // Rad erreichbar ↔ nicht: Hinweis bei den Feldern anpassen
   renderMulti();
@@ -1870,11 +2004,31 @@ if (Number.isInteger(store.multiN) && store.multiN >= 2 && store.multiN <= 10) $
 $("btnWantDrop").onclick = () => { store.want = {}; saveStore(); renderFields(); };
 
 let fieldMsgT = 0;
+function fieldNote(kind, txt) { msgLine("fieldMsg", kind, txt); clearTimeout(fieldMsgT); fieldMsgT = setTimeout(() => msgLine("fieldMsg", "", ""), 5000); }
+for (const id of ["timers", "fields"]) $(id).addEventListener("pointerdown", () => { pressOn = id; pressAt = Date.now(); }, true);
+{ const pressEnd = () => { if (!pressOn) return; pressOn = null; if (pressLater) setTimeout(() => { if (pressOn || !pressLater) return; pressLater = false; if (cur) renderStatus(); else renderFields(); }, 350); };
+  addEventListener("pointerup", pressEnd, true); addEventListener("pointercancel", pressEnd, true); }
+function togglePin(label) {                                          // 📌 (10:30): nur m00ri, nur live (wird nicht vorgemerkt)
+  const f = fieldList().find(x => x.label === label);
+  if (!f || pinPend[label] || pinPend["§alle"] || !pinUi()) return;
+  if (!wheelUp()) { if (secret && !asking()) send("status", {}); fieldNote("w", "Frage das Rad, ob es da ist… gleich nochmal tippen."); return; }
+  const v = pinEff(f) ? 0 : 1;
+  if (v && fieldList().filter(x => x !== f && fieldOn(x) && pinEff(x)).length >= 24) { fieldNote("w", "Höchstens 24 Felder angepinnt, mehr passt nicht aufs Rad. Erst ein anderes lösen."); return; }
+  const e = send("pin", { label, v });
+  if (e) { pinPend[label] = { v, n: e.n }; renderFields(); }
+}
+$("btnPinStd").onclick = () => {
+  if (pinPend["§alle"] || !pinUi()) return;
+  if (!wheelUp()) { if (secret && !asking()) send("status", {}); fieldNote("w", "Frage das Rad, ob es da ist… gleich nochmal tippen."); return; }
+  const e = send("pin", { all: true });
+  if (e) { pinPend["§alle"] = { v: null, n: e.n }; renderFields(); }
+};
 function toggleField(label) {
   const list = fieldList(), f = list.find(x => x.label === label);
-  if (!f || fieldPend[label]) return;
+  if (!f || fieldPend[label] || (wantSent && wantSent.list.some(([l]) => l === label))) return;   // gerade unterwegs: erst die Antwort abwarten
   if (isModCode(secret) && f.kind !== "o") { msgLine("fieldMsg", "w", "Mods schalten nur optionale Felder. Den Rest schaltet m00ri."); clearTimeout(fieldMsgT); fieldMsgT = setTimeout(() => msgLine("fieldMsg", "", ""), 5000); return; }
   const on = fieldOn(f), active = list.filter(fieldOn).length;
+  if (!on && pinUi() && pinEff(f) && list.filter(x => x !== f && fieldOn(x) && pinEff(x)).length >= 24) { fieldNote("w", `Schon 24 Felder angepinnt und an, ${f.label} ist auch angepinnt. Erst bei einem anderen 📌 lösen.`); return; }
   if (on && active <= 2) {
     msgLine("fieldMsg", "w", "Mindestens 2 Felder müssen an bleiben. Schalte erst ein anderes an.");
     clearTimeout(fieldMsgT); fieldMsgT = setTimeout(() => msgLine("fieldMsg", "", ""), 5000);
@@ -1975,6 +2129,204 @@ $("btnCfgReset").onclick = () => {
 };
 
 
+// ---------- Sicherung: letzter guter Stand (Wunsch m00ri 12.12.) ----------
+// Nur mit Hauptcode (nicht auf der Mod-Seite): Bei jedem vollständigen Status merkt sich diese Fernbedienung den Stand (store.snap).
+// Fallen Drehs oder Zähler plötzlich oder springt „Rad gestartet“ zurück, ohne dass jemand gewollt zurückgesetzt hat, hat Kittns OBS
+// vermutlich den Speicher verloren: Der Status wird dann NICHT als Sicherung übernommen, oben steht eine rote Warnung mit
+// „↩ Stand wiederherstellen“ (zweimal tippen). Gewollt = „Alles auf Anfang“ oder „Zähler setzen“ von hier (1 Min) oder laut Rad
+// (rs = Zeit des letzten gewollten Rücksprungs: Alles auf Anfang, Zähler setzen, Wiederherstellen; dazu der Antworttext). Der Stand davor bleibt als store.snapPrev für die Gefahrenzone.
+// store.snapBase = zuletzt übernommene Eckdaten (Vergleich), store.snap = zuletzt übernommener vollständiger Stand (zum Zurückspielen).
+const SNAP_OWN_MS = 60000;                                          // so lange nach eigenem reset/set gilt ein Rücksprung als gewollt (Rad ohne rs)
+let snapAlarm = null, snapForce = null, snapPend = null, snapOwnAt = 0, snapOwnSet = 0, snapForceT = 0;
+const snapArm = { alarm: 0, danger: 0 };
+const snapOn = () => PAGE !== "mod" && !!secret && !isModCode(secret);
+const snapCap = () => !!cur && String(cur.a.caps || "").split(",").includes("restore");
+const snapOk = (s) => !!s && typeof s === "object" && s.T === topicCmd && !!s.d && typeof s.d === "object" && ["f", "pin", "o", "tm"].every(k => Array.isArray(s.d[k]));
+const snapWorth = (s) => s.d.n > 0 || s.d.p > 0 || s.d.o.length > 0 || s.d.tm.length > 0;
+function snapOwn(c) { if (c === "set") snapOwnSet = Date.now(); else snapOwnAt = Date.now(); }
+function snapNum(v) { return v === null || v === undefined || v === "" || typeof v === "boolean" || !Number.isFinite(Number(v)) ? null : Math.round(Number(v)); }
+function snapCore(a) {                                                // Eckdaten zum Vergleichen
+  const st = a.st && typeof a.st === "object" ? a.st : null;
+  return { p: snapNum(a.progress), e: snapNum(a.every), n: snapNum(a.spins), go: st ? (st.go ? 1 : 0) : null, q: Math.max(0, snapNum(a.queue) || 0), b: a.busy ? 1 : 0, rs: Math.max(0, snapNum(a.rs) || 0) };
+}
+function snapFits(d) {                                                // muss als Befehl auch über ntfy.sh gehen (höchstens 4096 Bytes)
+  return utf8(JSON.stringify({ p: JSON.stringify({ c: "restore", a: { d, force: true }, t: 1e13, n: "x".repeat(10), w: "ü".repeat(24) }), s: "x".repeat(64) })).length <= 3900;
+}
+function snapOf(a, t) {                                               // vollständiger Status → kompakte Sicherung (null = unvollständig)
+  if (!Array.isArray(a.fields) || !a.fields.length || !Array.isArray(a.timers) || !a.st || typeof a.st !== "object") return null;
+  if (Array.isArray(a.cut) && a.cut.some(k => k === "fields" || k === "timers")) return null;   // gekürzter ntfy-Status
+  const c = snapCore(a); if (c.p === null || c.e === null || c.n === null) return null;
+  const ok = (l) => typeof l === "string" && l.length > 0 && l.length <= 40, int = (v) => Math.max(0, snapNum(v) || 0);
+  const at = snapNum(a.at), sg = a.sg && typeof a.sg === "object" ? snapNum(a.sg.now) : null;
+  const d = { v: 1, at: at !== null ? at : Date.now(), p: c.p, e: c.e, n: c.n, go: c.go, so: a.st.on ? 1 : 0, sl: snapNum(a.st.left), f: [], pin: [], o: [], tm: [], sg, q: int(a.queue) };   // q = wartende Drehs
+  for (const f of normFields(a)) {
+    if (!ok(f.label)) continue;
+    if (f.on !== (f.kind !== "o")) d.f.push([f.label, f.on ? 1 : 0]);   // nur Abweichungen vom Standard (optionale starten aus)
+    if (f.pinx !== null) d.pin.push([f.label, f.pinx ? 1 : 0]);     // nur von Hand angepinnt/gelöst
+  }
+  for (const x of a.timers) {
+    if (!x || typeof x !== "object" || !ok(x.label)) continue;
+    const op = Number(x.o) || 0;
+    if (op === 1 || op === 2) {                                       // offene Aufgabe (Sekunden-Aufgabe kommt ungestartet zurück)
+      const sd = int(x.sd != null ? x.sd : x.debt);                    // SPORTSCHULDEN: Squats und „bis HH:MM“
+      d.o.push([x.label, op, int(x.n), int(x.s), ...(sd > 0 ? [sd, typeof x.sdb === "string" ? x.sdb.slice(0, 5) : 0] : [])]);
+    } else if (int(x.left) > 0) d.tm.push([x.label, int(x.left), int(x.mult), x.h ? 1 : 0, x.w ? 1 : 0]);
+  }
+  while (!snapFits(d)) { const k = ["pin", "f", "tm", "o"].find(k => d[k].length); if (!k) break; d[k].pop(); }
+  return { T: topicCmd, t, d };
+}
+function snapTake(a, t) {                                             // bei jedem neuen Status (aus takeStatus)
+  if (!snapOn()) { snapAlarm = null; renderSnap(); return; }
+  const c = snapCore(a);
+  if (c.p === null || c.e === null || c.n === null || c.go === null) { renderSnap(); return; }
+  const base = store.snapBase && typeof store.snapBase === "object" && store.snapBase.T === topicCmd ? store.snapBase : null;
+  if (base && !(t > base.t)) { renderSnap(); return; }              // älter als der zuletzt übernommene Stand (z. B. nachgeholte ntfy-Meldung)
+  const msg = typeof a.msg === "string" ? a.msg : "", now = Date.now();
+  const wantAll = now - snapOwnAt < SNAP_OWN_MS || (!!base && c.rs > (Number(base.rs) || 0)) || /^(Alles auf Anfang|Stand (von .{4,14} )?wiederhergestellt)/.test(msg);
+  const wantSmall = wantAll || now - snapOwnSet < SNAP_OWN_MS || /^Zähler auf \d/.test(msg);
+  const big = !!base && (c.n < base.n || (base.go === 1 && c.go === 0));
+  const small = !!base && !big && c.p < base.p && c.e === base.e && c.n + c.q + c.b <= base.n + (Number(base.q) || 0);   // gefallen, ohne dass ein Dreh dazukam (busy zählt nur beim neuen Stand: der laufende Dreh steht nicht mehr in queue)
+  if ((big && !wantAll) || (small && !wantSmall)) { snapAlarm = { c, t, cand: snapOf(a, t) }; renderSnap(); return; }   // Sicherung behalten, warnen
+  const old = snapOk(store.snap) ? store.snap : null;
+  if (big && old && snapWorth(old)) store.snapPrev = old;            // Stand vor „Alles auf Anfang“ aufheben
+  store.snapBase = { T: topicCmd, t, ...c };
+  const s = snapOf(a, t); if (s) store.snap = s;
+  snapAlarm = null; saveStore(); renderSnap();
+}
+function snapWhen(t) {
+  const d = new Date(t), hm = d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  return d.toDateString() === new Date().toDateString() ? hm : `${d.getDate()}.${d.getMonth() + 1}. ${hm}`;
+}
+function snapSum(d) {                                                 // „37/50, 14× gedreht, offen: …, aus: …“
+  const names = (l) => l.length > 5 ? l.slice(0, 5).join(", ") + ` +${l.length - 5}` : l.join(", ");
+  const parts = [`${d.p}/${d.e}`, `${d.n}× gedreht`];
+  if (d.go === 0) parts.push("Rad noch nicht gestartet");
+  if (d.o.length) parts.push("offen: " + names(d.o.map(x => x[0])));
+  if (d.tm.length) parts.push("Timer: " + names(d.tm.map(x => x[0])));
+  const off = d.f.filter(x => !x[1]).map(x => x[0]), on = d.f.filter(x => x[1]).map(x => x[0]);
+  if (off.length) parts.push("aus: " + names(off));
+  if (on.length) parts.push("an: " + names(on));
+  return parts.join(", ");
+}
+function snapTarget() {                                               // Gefahrenzone: bei Warnung die Sicherung; nach dem Zurücksetzen (noch kein neuer Dreh) den Stand davor; sonst die Sicherung
+  const s = snapOk(store.snap) ? store.snap : null, pv = snapOk(store.snapPrev) ? store.snapPrev : null;
+  if (snapAlarm) return s;
+  if (pv && (!s || (s.d.n === 0 && (pv.d.n > 0 || pv.d.p > s.d.p)))) return pv;
+  return s;
+}
+function renderSnap() {
+  const on = snapOn(), s = on && snapOk(store.snap) ? store.snap : null, cap = snapCap();
+  if (snapForce && Date.now() > snapForce.until) snapForce = null;
+  if (snapPend && Date.now() - snapPend.at > 60000) snapPend = null;
+  const pend = !!snapPend, box = $("snapAlarm");
+  box.hidden = !(on && snapAlarm && s);
+  if (!box.hidden) {
+    const c = snapAlarm.c, b = $("btnSnapAlarm");
+    $("snapAlarmTxt").textContent = `Letzter Stand ${snapWhen(s.t)}: ${snapSum(s.d)}`;
+    $("snapAlarmNow").textContent = `Jetzt im Rad: ${c.p}/${c.e}, ${c.n}× gedreht${c.go === 0 ? ", wartet auf Start" : ""}.` + (cap ? "" : " Das Rad kennt „Wiederherstellen“ noch nicht (Kittn: Browserquelle neu laden).");
+    b.disabled = !cap || pend; b.classList.toggle("armed", !!snapArm.alarm && !b.disabled);
+    b.textContent = pend ? "Wird wiederhergestellt …" : snapArm.alarm ? "Wirklich zurückspielen? Nochmal tippen" : "↩ Stand wiederherstellen";
+  }
+  $("snapForceA").hidden = box.hidden || !(snapForce && snapForce.where === "alarm");
+  const tg = on ? snapTarget() : null, bd = $("btnSnapDanger");
+  bd.disabled = !tg || !cap || pend; bd.classList.toggle("armed", !!snapArm.danger && !bd.disabled);
+  bd.textContent = pend ? "Wird wiederhergestellt …" : snapArm.danger ? "Wirklich zurückspielen? Nochmal tippen" : `↩ Letzten Stand wiederherstellen${tg ? ` (${snapWhen(tg.t)})` : ""}`;
+  $("snapDangerTxt").textContent = !tg ? "Noch keine Sicherung: Die Fernbedienung merkt sich den Stand, sobald sich das Rad meldet."
+    : `Sicherung von ${snapWhen(tg.t)}${tg === store.snapPrev ? " (vor dem letzten Zurücksetzen)" : ""}: ${snapSum(tg.d)}.` + (!cur ? " Geht, sobald sich das Rad meldet." : cap ? "" : " Das Rad bei Kittn kennt das noch nicht (Browserquelle neu laden).");
+  $("snapForceD").hidden = !on || !(snapForce && snapForce.where === "danger");
+}
+function snapSend(d, force, where) {
+  snapForce = null;
+  const e = send("restore", force ? { d, force: true } : { d });
+  if (e) snapPend = { n: e.n, where, at: Date.now() };
+  renderSnap();
+}
+function snapGo(key) {                                                // zweimal tippen
+  const s = key === "alarm" ? (snapOk(store.snap) ? store.snap : null) : snapTarget();
+  if (!snapOn() || !s || !snapCap() || snapPend) return;
+  if (!snapArm[key]) { snapArm[key] = setTimeout(() => { snapArm[key] = 0; renderSnap(); }, 4000); renderSnap(); return; }
+  clearTimeout(snapArm[key]); snapArm[key] = 0;
+  snapSend(s.d, false, key);
+}
+function snapSettled(e) {                                             // Antwort aufs Wiederherstellen (aus settle)
+  if (snapPend && snapPend.n === e.n) {
+    const where = snapPend.where; snapPend = null;
+    if (e.state === "done" && /^Rad hat schon einen Stand/.test(String(e.msg || "").trim()) && e.a && e.a.d) {   // abgelehnt: zweiter Knopf „Trotzdem überschreiben“
+      snapForce = { d: e.a.d, where, until: Date.now() + 120000 };
+      clearTimeout(snapForceT); snapForceT = setTimeout(renderSnap, 120500);
+    }
+  }
+  renderSnap();
+}
+$("btnSnapAlarm").onclick = () => snapGo("alarm");
+$("btnSnapDanger").onclick = () => snapGo("danger");
+$("btnSnapForceA").onclick = $("btnSnapForceD").onclick = () => { if (snapOn() && snapForce && !snapPend) snapSend(snapForce.d, true, snapForce.where); };
+$("btnSnapHide").onclick = () => {                                    // Ausblenden: der jetzige Stand gilt, die alte Sicherung bleibt in der Gefahrenzone
+  if (!snapAlarm) return;
+  const old = snapOk(store.snap) ? store.snap : null;
+  if (old && snapWorth(old)) store.snapPrev = old;
+  store.snapBase = { T: topicCmd, t: snapAlarm.t, ...snapAlarm.c };
+  if (snapAlarm.cand) store.snap = snapAlarm.cand;
+  snapAlarm = null; snapForce = null; saveStore(); renderSnap();
+  note("Warnung ausgeblendet", "Der jetzige Stand im Rad gilt ab jetzt. Die alte Sicherung kannst du unten in der Gefahrenzone zurückspielen.");
+};
+
+// ---------- Marathon-Bilanz (Wunsch m00ri 12.12.): Abspann im Rad starten/stoppen (nur Hauptcode), Zahlen im Status für alle ----------
+// Status vom Rad: bz = { s: Subs, g: davon Gifts, d: Drehs, du: Chat-Duelle, al: [geschafft, gesamt], b: [größte Bombe, von], top: [[Name, Gifts] …],
+// f: [häufigstes Ergebnis, Anzahl], since, from (> 0 = vorher unvollständig), run/end: Abspann läuft bis end (Uhr des Rads) }
+let bzPend = null, bzArm = 0;
+const bzOf = () => cur && cur.a && cur.a.bz && typeof cur.a.bz === "object" && !Array.isArray(cur.a.bz) ? cur.a.bz : null;
+function bzLeft() {                                                 // Abspann läuft gerade? → Restsekunden, sonst 0
+  const bz = bzOf(); if (!bz || !bz.run) return 0;
+  const end = Number(bz.end), at = Number(cur.a.at);
+  if (!Number.isFinite(end) || !Number.isFinite(at)) return 0;
+  return Math.max(0, Math.ceil((end - at) / 1000 - (Date.now() - cur.ref) / 1000));
+}
+function renderBilanz() {
+  const bz = bzOf(), num = (v) => Math.max(0, Math.round(Number(v)) || 0), str = (v, n) => String(v == null ? "" : v).slice(0, n);
+  $("bzSect").hidden = !bz;
+  if (bz) {
+    const sk = Number(cur.skew) || 0, since = Number(bz.since), from = Number(bz.from);
+    const dayOf = (ms) => new Date(ms).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + " Uhr";
+    $("bzSince").textContent = from > 0 ? `– gezählt ab ${clockOf(from + sk)}` : since > 0 ? `– seit ${dayOf(since + sk)}` : "";
+    const s = num(bz.s), g = num(bz.g), d = num(bz.d), du = num(bz.du), al = Array.isArray(bz.al) ? bz.al.map(num) : [0, 0];
+    const b = Array.isArray(bz.b) ? bz.b : null, chip = (t, on) => h("span", { class: "chip" + (on ? " on" : ""), text: t });
+    $("bzChips").replaceChildren(
+      chip(`${fmtN(s)} ${s === 1 ? "Sub" : "Subs"}${g ? ` · davon ${fmtN(g)} Gifts` : ""}`, true),
+      chip(`${fmtN(d)} ${d === 1 ? "Dreh" : "Drehs"}`),
+      du ? chip(`${du} ${du === 1 ? "Chat-Duell" : "Chat-Duelle"}`) : null,
+      al[1] ? chip(`CHAT-ALARM ${al[0]} von ${al[1]} geschafft`) : null,
+      b && num(b[0]) ? chip(`💣 größte Bombe ${num(b[0])}${b[1] ? " von " + str(b[1], 20) : ""}`) : null);
+    const top = Array.isArray(bz.top) ? bz.top.filter(x => Array.isArray(x) && num(x[1])) : [], f = Array.isArray(bz.f) ? bz.f : null;
+    $("bzTop").replaceChildren(
+      top.length ? h("div", {}, "Top-Gifter: ", top.map((x, i) => [i ? " · " : "", h("b", { text: str(x[0], 20) }), ` ${num(x[1])}`])) : null,
+      f && f[0] ? h("div", {}, "Häufigstes Ergebnis: ", h("b", { text: str(f[0], 20) }), ` (${num(f[1])}×)`) : null);
+    $("bzPart").hidden = !(from > 0);
+    if (from > 0) $("bzPart").textContent = `Die Bilanz zählt erst seit dem Update vom 12.12. mit. Was vor ${clockOf(from + sk)} war, stand nicht mehr im Protokoll und fehlt (Drehs stimmen trotzdem).`;
+  }
+  const box = $("bilanzBox"), mod = PAGE === "mod" || isModCode(secret);  // nur m00ri: Mods sehen den Knopf nicht (das Rad lehnt es auch ab)
+  box.hidden = mod || !secret;
+  if (box.hidden) return;
+  if (bzPend && (!pending.has(bzPend.n) || Date.now() - bzPend.t > 20000)) bzPend = null;   // Code gewechselt, keine Antwort o. Ä.: nicht hängen bleiben
+  const caps = cur ? String(cur.a.caps || "").split(",") : [], ok = !!cur && caps.includes("bilanz"), left = ok ? bzLeft() : 0, bt = $("btnBilanz");
+  bt.disabled = !ok || !!bzPend;
+  bt.classList.toggle("armed", !!bzArm && !left && !bzPend);
+  bt.classList.toggle("danger", !!left && !bzPend);
+  bt.textContent = bzPend ? "… warte auf das Rad" : left ? "■ Bilanz stoppen" : bzArm ? "🎬 Wirklich zeigen? Nochmal tippen" : "🎬 Bilanz zeigen";
+  $("bilanzHint").textContent = !cur ? "Geht, sobald sich das Rad meldet."
+    : !ok ? "Das Rad bei Kittn ist noch eine ältere Version: in OBS an der Rad-Quelle „Cache der aktuellen Seite aktualisieren“."
+    : left ? `Läuft noch ca. ${left} s. Drehs warten so lange, Subs zählen weiter. Stoppen geht sofort.`
+    : "Marathon-Bilanz als großer Abspann über den ganzen Bildschirm (60 bis 90 s). Drehs warten so lange, Subs zählen weiter. Zweimal tippen.";
+}
+$("btnBilanz").onclick = () => {
+  if (bzPend || !cur) return;
+  if (bzLeft() > 0) { clearTimeout(bzArm); bzArm = 0; const e = send("bilanz", { stop: true }); if (e) bzPend = { n: e.n, t: Date.now() }; renderBilanz(); return; }
+  if (!bzArm) { bzArm = setTimeout(() => { bzArm = 0; renderBilanz(); }, 4000); renderBilanz(); return; }   // erst zweimal tippen: nimmt den ganzen Bildschirm ein
+  clearTimeout(bzArm); bzArm = 0;
+  const e = send("bilanz", {}); if (e) bzPend = { n: e.n, t: Date.now() };
+  renderBilanz();
+};
+
 // ---------- Einrichtung ----------
 function showSetup() {
   $("setup").hidden = false; $("main").hidden = true; $("topRight").hidden = true;
@@ -1987,13 +2339,13 @@ function showSetup() {
 function start(code) {
   disconnect();
   for (const e of pending.values()) { clearTimeout(e.timer); dropEntry(e); }
-  pending.clear(); fieldPend = Object.create(null); pausePend = null;
+  pending.clear(); fieldPend = Object.create(null); pinPend = Object.create(null); pausePend = null;
   cfgPend = Object.create(null); cfgDraft = { hold: null, spin: null };
   secret = code;
   const T = topicFor(code); topicCmd = T + "-cmd"; topicSt = T + "-st"; mqStart(T);
   if (store.wantT !== topicCmd) { store.want = {}; store.wantT = topicCmd; saveStore(); }   // anderer Code = anderes Rad: Vormerkungen gelten nicht
   fcache = undefined; wantSent = null;
-  cur = null; lastId = null; askFailed = false; helloOnOpenDone = false; timerViews = [];
+  cur = null; lastId = null; askFailed = false; helloOnOpenDone = false; timerViews = []; timerSig = "";
   $("setup").hidden = true; $("main").hidden = false; $("topRight").hidden = false;
   const mod = isModCode(code);
   document.body.classList.toggle("modmode", mod);
@@ -2003,6 +2355,7 @@ function start(code) {
   $("noStatus").textContent = mod ? "Warte auf die erste Meldung vom Rad. Kommt nach einer Minute nichts, läuft bei Kittn vielleicht noch eine Rad-Version ohne Mod-Codes (älter als 12.12. 09:00): m00ri Bescheid sagen." : "Zähler, Timer und Verbindungen kommen mit der ersten Meldung vom Rad.";
   renderModPanel();
   backoff = 1000;
+  snapAlarm = null; snapForce = null; snapPend = null; try { renderSnap(); } catch (x) {}
   renderStatus(); renderSent(); renderObs(); connect();
 }
 // ---------- OBS-Link ----------
@@ -2027,7 +2380,7 @@ function renderObs() {
   $("obsTest").checked = !!store.obsTest;
   const o = obsLink();
   $("obsLink").value = o.link;
-  const web = o.from !== "paste" && location.protocol === "https:" && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  const web = o.from !== "paste" && location.protocol !== "file:" && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   if (web) { $("obsLink").value = ""; $("obsWhere").textContent = "Diese Fernbedienung läuft im Netz (z. B. GitHub), daraus lässt sich kein OBS-Link bauen. Den Link für Kittns OBS gibt es in einstellungen.html oder in „0 SO GEHTS.txt“."; return; }
   $("obsWhere").textContent = o.from === "paste"
     ? "Der Link, den du beim Einrichten eingefügt hast (mit allen Einstellungen daraus)."
