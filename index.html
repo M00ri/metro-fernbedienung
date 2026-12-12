@@ -1689,7 +1689,7 @@ function renderFields() {
   $("fieldsCount").textContent = list.length ? `${active} von ${list.length} an` : "";
   const lead = cats && altLay()                                      // [kurzer Text, ausführlich als Tooltip]
     ? [`Altes Layout: ${size} Felder pro Dreh (📌 angepinnte + Rest zufällig), breiter = kommt öfter. Aus = ${pinCap() ? "kommt sofort vom Rad" : "kommt ab dem nächsten Dreh nicht mehr aufs Rad"}. Mindestens 2 bleiben an.`,
-       `Pro Dreh stehen ${size} Felder mit Namen auf dem Rad, unterschiedlich breit (breiter = kommt öfter): die angepinnten (Standard: KITTN GIFTET, QUERSCHLÄGER, CHAT-DUELL und angeschaltete optionale) und der Rest zufällig.`]
+       `Pro Dreh stehen ${size} Felder mit Namen auf dem Rad, unterschiedlich breit (breiter = kommt öfter): die angepinnten (Standard: KITTN GIFTET, CHAT-DUELL und angeschaltete optionale) und der Rest zufällig.`]
     : cats
     ? ["Pro Dreh ein Feld je Kategorie, verdeckt. Aus = kommt nicht aufs Rad. Optionale starten aus, an = in ihrer Kategorie 3× so oft. Mindestens 2 bleiben an.",
        "Auf dem Rad steht nur das Zeichen der Kategorie, jede ist ein gleich großes Stück. Das Feld dahinter wird verdeckt gezogen."]

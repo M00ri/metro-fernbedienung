@@ -523,7 +523,7 @@
       <details id="fieldHelp" class="help">
         <summary>Erklärung: Layouts, Spalten und Schalter</summary>
         <div class="inner">
-          <div class="note kinfo" data-lay="alt">Pro Dreh stehen 13 Felder mit Namen auf dem Rad. Immer drauf sind die Felder mit <code>fix</code> (bei den Standardfeldern KITTN GIFTET, QUERSCHLÄGER und CHAT-DUELL) und angeschaltete optionale Felder. Der Rest wird bei jedem Dreh zufällig aus allen anderen angeschalteten Feldern aufgefüllt, das letzte Ergebnis möglichst nicht. Das <b>Gewicht</b> ist die Breite des Stücks: 2 = doppelt so breit, also doppelt so oft. Das letzte Ergebnis ist beim Drehen gesperrt. Kategorien sortieren hier nur die Felder in der Fernbedienung.</div>
+          <div class="note kinfo" data-lay="alt">Pro Dreh stehen 13 Felder mit Namen auf dem Rad. Immer drauf sind die Felder mit <code>fix</code> (bei den Standardfeldern KITTN GIFTET und CHAT-DUELL) und angeschaltete optionale Felder. Der Rest wird bei jedem Dreh zufällig aus allen anderen angeschalteten Feldern aufgefüllt, das letzte Ergebnis möglichst nicht. Das <b>Gewicht</b> ist die Breite des Stücks: 2 = doppelt so breit, also doppelt so oft. Das letzte Ergebnis ist beim Drehen gesperrt. Kategorien sortieren hier nur die Felder in der Fernbedienung.</div>
           <div class="note kinfo" data-lay="kat">Pro Dreh steht jede Kategorie mit einem Stück auf dem Rad, alle Stücke gleich groß, bei 6 Kategorien also 6 Stücke. Auf dem Rad steht nur das Zeichen der Kategorie, welches Feld dahintersteckt, wird verdeckt gezogen. Das entscheidet das <b>Gewicht</b> unter ihren angeschalteten Feldern. Das letzte Ergebnis wird dabei ausgelassen, wenn die Kategorie noch andere Felder hat. Beim Drehen ist jedes Stück gleich wahrscheinlich, nur das letzte Ergebnis ist gesperrt. Hat eine Kategorie gerade kein mögliches Feld (z. B. in der Startphase), fällt sie für diesen Dreh weg. Optionale Felder starten aus; angeschaltet kommen sie in ihrer Kategorie dreifach so oft.</div>
           <div class="legend">
             <b>Timer</b>: Minuten, die im Zähler runterlaufen. 0 = kein Timer.
@@ -770,7 +770,6 @@ const CATS = [
 const DEF_FIELDS = [
   // ── fest auf dem Rad im alten Layout (fix; hält das Feld außerdem aus dem Chat-Duell heraus) ──
   { label: "KITTN GIFTET",  desc: "Kittn verschenkt 10 Subs an den Chat!",                                   min: 0, fix: true, bis: "fertig", kat: "subs" },
-  { label: "QUERSCHLÄGER",  desc: "Ein Querschläger! Ein Mod sucht sich jemanden aus dem Chat aus: 1 Minute Timeout, nur Spaß.", min: 0, weight: 0.35, fix: true, bis: "fertig", kat: "aufgabe" },
   { label: "CHAT-DUELL",    desc: "Das Rad zieht zwei Felder. Der Chat stimmt 30 Sekunden lang mit 1 oder 2 ab.", min: 0, weight: 1.5, style: "duel", fix: true, kat: "aufgabe" },
   { label: "CHAT-ALARM",    desc: "Der Chat hat 90 Sekunden: Schreibt zusammen 100× „MEOW“ oder „GO KITTN“ (das Rad entscheidet)! Schafft ihr das, gibt es einen Bonus-Dreh.", min: 0, style: "miau", kat: "aufgabe" },
   // ── weitere Felder ──
@@ -824,7 +823,7 @@ const DEF_FIELDS = [
 // 39er mit group (ohne ab/start) und 39er mit ab/start (vor dem Aufräumen am 11.12. abends), zuletzt der 38er-Stand von v14 (vor den Kategorien).
 // Der 38er-Stand von v15 (mit kat) ergibt ohne kat denselben Wert (xvws4awxvr), wird also auch erkannt (geprüft 12.12. für v16).
 // Wer einen davon noch im Browser gespeichert hat, bekommt automatisch die neuen Standardfelder. Eigene Felder bleiben.
-const OLD_DEF_HASHES = ["2947unf6e3v", "198idychmio", "10dtgralmap", "s8ithibwf3", "hj0lr5sbm3", "14l3zlsnrh0", "iy0eiht3w7", "1mioqi7mugw", "1m52m9of1uj", "23qskhdvtw", "1mibp6mlf29", "2p54zypmp4", "28qw5z32bol", "sn275abxuz", "24w56sozp6g", "1m0szxsvpkx", "xvws4awxvr", "etwjr7kfnm", "26somstvc4m", "tx7vum0xib", "4jwukqo37o"];   // etwjr7kfnm = Stand v16 (vor CHAT-ALARM / GUTE TAT in der Startphase, 12.12. 07:30) · 26somstvc4m = v17 (39 Felder, vor den 8 harten Feldern 12.12. 09:30)
+const OLD_DEF_HASHES = ["tuk7bargse", "2947unf6e3v", "198idychmio", "10dtgralmap", "s8ithibwf3", "hj0lr5sbm3", "14l3zlsnrh0", "iy0eiht3w7", "1mioqi7mugw", "1m52m9of1uj", "23qskhdvtw", "1mibp6mlf29", "2p54zypmp4", "28qw5z32bol", "sn275abxuz", "24w56sozp6g", "1m0szxsvpkx", "xvws4awxvr", "etwjr7kfnm", "26somstvc4m", "tx7vum0xib", "4jwukqo37o"];   // etwjr7kfnm = Stand v16 (vor CHAT-ALARM / GUTE TAT in der Startphase, 12.12. 07:30) · 26somstvc4m = v17 (39 Felder, vor den 8 harten Feldern 12.12. 09:30)
 
 const LS = "metroRadEinstellungen";
 // Wie patchFields() in metro-rad.html: Das Overlay zieht diese zwei Wünsche vom 12.12. auch bei eigenen Feldlisten nach,
@@ -840,7 +839,7 @@ function patchList(list) {
   }
   return n;
 }
-const LS_VERSION = 24;                                      // 1 = 13 Felder, 2 = 15, 3 = 38 mit fix/Topf, 4 = 39, 5 = mit group, 6 = mit ab/start, 7 = 33 Felder, Chat-Duell fest, 8 = Gruppe pause (STRETCHING, STATIONSFEST), 9 = ohne JOKER (32 Felder), 10 = SUBS ×2 nur noch 5 Min, 11 = Zähler-Standard oben rechts, 12 = RAMBO in Gruppe waffe, 13 = bis abgehakt + Sport (36 Felder)  // 14 = 38 Felder (JUMPING JACKS, AUF EINEM BEIN), keine Chatbefehle  // 15 = Kategorien (kat), kein fix/wheel mehr  // 16 = MIAU-ALARM, Live senden  // 17 = CHAT-ALARM (MEOW / GO KITTN), GUTE TAT erst nach der Startphase  // 18 = 8 harte allgemeine Felder (47 Felder), 19 = 4 davon raus für Silvester (43 Felder), 20 = 6 neue aus den Ideen (49 Felder)
+const LS_VERSION = 25;                                      // 1 = 13 Felder, 2 = 15, 3 = 38 mit fix/Topf, 4 = 39, 5 = mit group, 6 = mit ab/start, 7 = 33 Felder, Chat-Duell fest, 8 = Gruppe pause (STRETCHING, STATIONSFEST), 9 = ohne JOKER (32 Felder), 10 = SUBS ×2 nur noch 5 Min, 11 = Zähler-Standard oben rechts, 12 = RAMBO in Gruppe waffe, 13 = bis abgehakt + Sport (36 Felder)  // 14 = 38 Felder (JUMPING JACKS, AUF EINEM BEIN), keine Chatbefehle  // 15 = Kategorien (kat), kein fix/wheel mehr  // 16 = MIAU-ALARM, Live senden  // 17 = CHAT-ALARM (MEOW / GO KITTN), GUTE TAT erst nach der Startphase  // 18 = 8 harte allgemeine Felder (47 Felder), 19 = 4 davon raus für Silvester (43 Felder), 20 = 6 neue aus den Ideen (49 Felder)
 const OVERLAY = "metro-rad.html";
 const ONLINE = /(^|\.)github\.io$/i.test(location.hostname);   // GitHub-Fassung (…/metro-fernbedienung/einstellungen/): keine metro-rad.html daneben
 const KEYS = ["channel", "source", "sb", "sbpw", "every", "resubs", "spin", "hold", "sound", "subton", "volume", "klang", "widget", "startphase", "bombOn", "bombAt"];
@@ -1071,6 +1070,10 @@ function upgradeFields(st, fromV) {
   if (fromV < 24) {                                          // 24 (12.12. 15:00): AUS DER HÜFTE raus (Wunsch m00ri)
     const ah = st.fields.filter((f) => L(f) === "AUS DER HÜFTE");
     if (ah.length && st.fields.length - ah.length >= 2) { st.fields = st.fields.filter((f) => !ah.includes(f)); msg.push("raus: AUS DER HÜFTE"); }
+  }
+  if (fromV < 25) {                                          // 25 (12.12. 15:30): QUERSCHLÄGER kein Feld mehr, sondern Extra nach dem Dreh (Wunsch m00ri)
+    const qs = st.fields.filter((f) => L(f) === "QUERSCHLÄGER");
+    if (qs.length && st.fields.length - qs.length >= 2) { st.fields = st.fields.filter((f) => !qs.includes(f)); msg.push("raus: QUERSCHLÄGER (kommt jetzt als Extra nach dem Dreh)"); }
   }
   return msg.length ? "Feldliste angepasst, " + msg.join("; ") + ". Jetzt noch „Jetzt ans Overlay schicken“." : "";
 }
@@ -1484,6 +1487,7 @@ function refreshRows() {
     const t = (s, cls) => w.push(`<div${cls ? ` class="${cls}"` : ""}>${s}</div>`);
     if (!ok) t("Leerer Name: Dieses Feld kommt nicht aufs Rad.");
     else {
+      if (f.label.trim().toUpperCase() === "QUERSCHLÄGER") t("QUERSCHLÄGER kommt seit 12.12. 15:30 nicht mehr aufs Rad, sondern als seltenes Extra nach dem Dreh (ca. 6 %). Dieses Feld ignoriert das Rad.");
       if (f.mult > 1) t("Felder mit Subs × kommen nicht mehr aufs Rad (seit 12.12. 14:30). ×2/×5 startest du in der Fernbedienung von Hand, mit eigener Zeit.");
       if (f.bis && (f.min > 0 || f.mult > 1)) t("Bei „bis abgehakt“ laufen kein Timer und kein ×N, Minuten und Multiplikator werden ignoriert.");   // linkField() lässt sie dann weg
       else if (f.mult > 1 && f.min === 0) t("Der Multiplikator wirkt nur, solange ein Timer läuft. Stell einen Timer ein.");
