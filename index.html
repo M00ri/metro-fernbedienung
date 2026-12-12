@@ -377,7 +377,8 @@
   .wantbox span { flex: 1 1 240px; }
   .offnote { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: rgba(255,120,80,.08); border: 1px solid #6a3a2a; color: #ffb39e; font-size: 14px; line-height: 1.4; }
   .multibox { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line2); }
-  .multibox .setrow input { flex: 0 0 90px; text-align: center; }
+  .multibox .setrow input { flex: 0 0 76px; text-align: center; min-width: 0; }
+  .multibox .setrow { flex-wrap: wrap; align-items: center; }
   .multibox .setrow .btn { flex: 1; }
   .multibox .xpre { align-self: center; font: 800 24px/1 var(--font); color: var(--amber); }
   .sw.locked { cursor: not-allowed; }
@@ -628,13 +629,15 @@
           <button type="button" class="btn big two wide" id="btnPause"><span id="pauseMain">⏸ Pause</span><small id="pauseSub">Drehs + Timer, z. B. Klopause</small></button>
         </div>
         <div class="multibox">
-          <label class="lbl" for="multiN">Subs-Multiplikator selbst starten (5 Min)</label>
+          <label class="lbl" for="multiN">Subs-Multiplikator starten (×N und Minuten selbst wählen)</label>
           <div class="setrow">
             <span class="xpre" aria-hidden="true">×</span>
             <input type="number" id="multiN" inputmode="numeric" min="2" max="10" step="1" value="2" aria-describedby="multiHint">
+            <input type="number" id="multiMin" inputmode="numeric" min="1" max="120" step="1" value="5" aria-label="Minuten" title="Minuten (1 bis 120)">
+            <span class="xpre" aria-hidden="true">Min</span>
             <button type="button" class="btn big" id="btnMulti">×2 für 5 Min starten</button>
           </div>
-          <div class="hint" id="multiHint">2 bis 10. Immer nur einer gleichzeitig.</div>
+          <div class="hint" id="multiHint">×2 bis ×10, 1 bis 120 Minuten. Immer nur einer gleichzeitig. Kommt nicht mehr vom Rad, nur von hier.</div>
           <div class="msg" id="multiMsg"></div>
         </div>
         <div class="bilanzbox" id="bilanzBox" hidden>
@@ -1166,7 +1169,7 @@ function describe(c, a) {
     case "field":  return { title: `Feld ${a.label} ${a.on ? "an" : "aus"}` };
     case "fields": return { title: `Vorgemerkte Felder ans Rad (${(a.list || []).length})` };
     case "pin":    return { title: a.all ? "Pins auf Standard" : `📌 ${a.label} ${a.v ? "anpinnen" : "lösen"}` };
-    case "multi":  return { title: `SUBS ×${a.n} für 5 Min` };
+    case "multi":  return { title: `SUBS ×${a.n} für ${a.min || 5} Min` };
     case "pause":  return { title: a.on ? "Pause (Drehs + Timer)" : "Weiter (Drehs + Timer)" };
     case "cfg":
       if (a.k === "hold")   return { title: `Ergebnis ${a.v} s stehen lassen` };
@@ -1686,7 +1689,7 @@ function renderFields() {
   $("fieldsCount").textContent = list.length ? `${active} von ${list.length} an` : "";
   const lead = cats && altLay()                                      // [kurzer Text, ausführlich als Tooltip]
     ? [`Altes Layout: ${size} Felder pro Dreh (📌 angepinnte + Rest zufällig), breiter = kommt öfter. Aus = ${pinCap() ? "kommt sofort vom Rad" : "kommt ab dem nächsten Dreh nicht mehr aufs Rad"}. Mindestens 2 bleiben an.`,
-       `Pro Dreh stehen ${size} Felder mit Namen auf dem Rad, unterschiedlich breit (breiter = kommt öfter): die angepinnten (Standard: SUBS ×2, SUBS ×5, KITTN GIFTET, QUERSCHLÄGER, CHAT-DUELL und angeschaltete optionale) und der Rest zufällig.`]
+       `Pro Dreh stehen ${size} Felder mit Namen auf dem Rad, unterschiedlich breit (breiter = kommt öfter): die angepinnten (Standard: KITTN GIFTET, QUERSCHLÄGER, CHAT-DUELL und angeschaltete optionale) und der Rest zufällig.`]
     : cats
     ? ["Pro Dreh ein Feld je Kategorie, verdeckt. Aus = kommt nicht aufs Rad. Optionale starten aus, an = in ihrer Kategorie 3× so oft. Mindestens 2 bleiben an.",
        "Auf dem Rad steht nur das Zeichen der Kategorie, jede ist ein gleich großes Stück. Das Feld dahinter wird verdeckt gezogen."]
@@ -1966,6 +1969,7 @@ $("setN").addEventListener("keydown", (e) => { if (e.key === "Enter") doSet(); }
 $("setN").addEventListener("input", () => { $("setN").classList.remove("bad"); msgLine("setMsg", "", ""); });
 
 // ×N von Hand: 5 Min, immer nur einer
+function multiMinV() { const v = Number(String($("multiMin").value).trim().replace(",", ".")); return Number.isInteger(v) && v >= 1 && v <= 120 ? v : null; }
 function multiN() { const v = Number(String($("multiN").value).trim().replace(",", ".")); return Number.isInteger(v) && v >= 2 && v <= 10 ? v : null; }
 function multiRun() {                                               // läuft gerade ein ×? → { label, rest }
   if (!cur || !Array.isArray(cur.a.timers)) return null;
@@ -1981,25 +1985,31 @@ function multiRun() {                                               // läuft ge
 let multiBusy = 0;
 function renderMulti() {
   const b = $("btnMulti"), n = multiN(), run = multiRun(), caps = cur ? String(cur.a.caps || "").split(",") : [];
-  b.textContent = n ? `×${n} für 5 Min starten` : "× für 5 Min starten";
-  let hint = "2 bis 10. Immer nur einer gleichzeitig.";
-  if (!cur) hint = "Geht, sobald sich das Rad meldet. 2 bis 10, immer nur einer gleichzeitig.";
+  const mm = multiMinV(), oldR = !!cur && caps.includes("multi") && !caps.includes("multimin");
+  b.textContent = `×${n || ""} für ${mm || "?"} Min starten`;
+  let hint = "×2 bis ×10, 1 bis 120 Minuten. Immer nur einer gleichzeitig. Kommt nicht mehr vom Rad, nur von hier.";
+  if (!cur) hint = "Geht, sobald sich das Rad meldet. ×2 bis ×10, 1 bis 120 Minuten.";
+  else if (oldR && mm !== 5) hint = "Das Rad bei Kittn kann noch nur 5 Minuten: in OBS an der Rad-Quelle „Cache der aktuellen Seite aktualisieren“, oder 5 eintragen.";
   else if (!caps.includes("multi")) hint = "Das Rad bei Kittn ist noch eine ältere Version: in OBS an der Rad-Quelle „Cache der aktuellen Seite aktualisieren“.";
   else if (run) hint = `Läuft gerade: ${run.label}${run.rest != null ? " · noch " + fmtDur(run.rest) : " (wartet)"}. Immer nur einer: erst bei den Timern mit „✔ fertig“ beenden.`;
   $("multiHint").textContent = hint;
-  b.disabled = !secret || !cur || !caps.includes("multi") || !!run || Date.now() < multiBusy;
+  b.disabled = !secret || !cur || !caps.includes("multi") || !!run || Date.now() < multiBusy || !mm || (oldR && mm !== 5);
 }
 function doMulti() {
-  const n = multiN(), inp = $("multiN");
+  const n = multiN(), inp = $("multiN"), mm = multiMinV();
   if (!n) { inp.classList.add("bad"); msgLine("multiMsg", "b", "Bitte eine ganze Zahl von 2 bis 10."); return; }
-  inp.classList.remove("bad"); msgLine("multiMsg", "", "");
+  if (!mm) { $("multiMin").classList.add("bad"); msgLine("multiMsg", "b", "Minuten: ganze Zahl von 1 bis 120."); return; }
+  inp.classList.remove("bad"); $("multiMin").classList.remove("bad"); msgLine("multiMsg", "", "");
   if ($("btnMulti").disabled) return;
-  store.multiN = n; saveStore();
+  store.multiN = n; store.multiMin = mm; saveStore();
   multiBusy = Date.now() + 2500; renderMulti();
-  send("multi", { n });
+  send("multi", mm === 5 ? { n } : { n, min: mm });
 }
 $("btnMulti").onclick = doMulti;
 $("multiN").addEventListener("keydown", (e) => { if (e.key === "Enter") doMulti(); });
+$("multiMin").addEventListener("keydown", (e) => { if (e.key === "Enter") doMulti(); });
+$("multiMin").addEventListener("input", () => { $("multiMin").classList.remove("bad"); msgLine("multiMsg", "", ""); renderMulti(); });
+if (Number.isInteger(store.multiMin) && store.multiMin >= 1 && store.multiMin <= 120) $("multiMin").value = store.multiMin;
 $("multiN").addEventListener("input", () => { $("multiN").classList.remove("bad"); msgLine("multiMsg", "", ""); renderMulti(); });
 if (Number.isInteger(store.multiN) && store.multiN >= 2 && store.multiN <= 10) $("multiN").value = store.multiN;
 $("btnWantDrop").onclick = () => { store.want = {}; saveStore(); renderFields(); };
