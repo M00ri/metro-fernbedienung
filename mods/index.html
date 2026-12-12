@@ -2291,16 +2291,16 @@ function renderBilanz() {
     $("bzSince").textContent = from > 0 ? `– gezählt ab ${clockOf(from + sk)}` : since > 0 ? `– seit ${dayOf(since + sk)}` : "";
     const s = num(bz.s), g = num(bz.g), d = num(bz.d), du = num(bz.du), al = Array.isArray(bz.al) ? bz.al.map(num) : [0, 0];
     const b = Array.isArray(bz.b) ? bz.b : null, chip = (t, on) => h("span", { class: "chip" + (on ? " on" : ""), text: t });
-    $("bzChips").replaceChildren(
+    $("bzChips").replaceChildren(...[                             // null rausfiltern (replaceChildren macht sonst „null“ als Text)
       chip(`${fmtN(s)} ${s === 1 ? "Sub" : "Subs"}${g ? ` · davon ${fmtN(g)} Gifts` : ""}`, true),
       chip(`${fmtN(d)} ${d === 1 ? "Dreh" : "Drehs"}`),
       du ? chip(`${du} ${du === 1 ? "Chat-Duell" : "Chat-Duelle"}`) : null,
       al[1] ? chip(`CHAT-ALARM ${al[0]} von ${al[1]} geschafft`) : null,
-      b && num(b[0]) ? chip(`💣 größte Bombe ${num(b[0])}${b[1] ? " von " + str(b[1], 20) : ""}`) : null);
+      b && num(b[0]) ? chip(`💣 größte Bombe ${num(b[0])}${b[1] ? " von " + str(b[1], 20) : ""}`) : null].filter(Boolean));
     const top = Array.isArray(bz.top) ? bz.top.filter(x => Array.isArray(x) && num(x[1])) : [], f = Array.isArray(bz.f) ? bz.f : null;
-    $("bzTop").replaceChildren(
+    $("bzTop").replaceChildren(...[
       top.length ? h("div", {}, "Top-Gifter: ", top.map((x, i) => [i ? " · " : "", h("b", { text: str(x[0], 20) }), ` ${num(x[1])}`])) : null,
-      f && f[0] ? h("div", {}, "Häufigstes Ergebnis: ", h("b", { text: str(f[0], 20) }), ` (${num(f[1])}×)`) : null);
+      f && f[0] ? h("div", {}, "Häufigstes Ergebnis: ", h("b", { text: str(f[0], 20) }), ` (${num(f[1])}×)`) : null].filter(Boolean));
     $("bzPart").hidden = !(from > 0);
     if (from > 0) $("bzPart").textContent = `Die Bilanz zählt erst seit dem Update vom 12.12. mit. Was vor ${clockOf(from + sk)} war, stand nicht mehr im Protokoll und fehlt (Drehs stimmen trotzdem).`;
   }
