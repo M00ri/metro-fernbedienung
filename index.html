@@ -392,7 +392,7 @@
   @media (max-width: 900px) { .admingrid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .admingrid > #cfgPanel { grid-column: auto; grid-row: auto; } }
   @media (max-width: 600px) { .admingrid { gap: 14px; } }
   /* Mod-Modus (Mod-Code statt Hauptcode): was das Rad den Mods ohnehin verweigert, wird gar nicht erst angezeigt */
-  body.modmode #adminZone, body.modmode .stopbox, body.modmode #gShow { display: none !important; }
+  body.modmode #adminZone, body.modmode .stopbox, body.modmode #gShow, body.modmode #btnSpin, body.modmode #btnAdd1, body.modmode #btnAdd5, body.modmode .multibox, body.modmode #goBox { display: none !important; }
   .codepill.mod { border-color: #5fa81a; color: #b6ff3a; }
   details.fold > summary { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 2px 12px; min-height: 44px; list-style: none; cursor: pointer; user-select: none; }
   details.fold > summary::-webkit-details-marker { display: none; }
@@ -467,7 +467,7 @@
   <div class="brand">
     <div class="logo" aria-hidden="true">M</div>
     <div>
-      <div class="title">☢ METRO-ROULETTE <small>FERNBEDIENUNG</small></div>
+      <div class="title">☢ METRO-ROULETTE <small id="pageName">FERNBEDIENUNG</small></div>
       <p>Live-Steuerung fürs Rad.</p>
     </div>
   </div>
@@ -483,10 +483,10 @@
   <!-- =================== EINRICHTUNG =================== -->
   <section class="panel setup" id="setup" hidden>
     <h2>Einrichtung</h2>
-    <p class="lead">Geheimcode aus dem OBS-Link eingeben, oder einfach den ganzen Link einfügen.</p>
-    <label class="lbl" for="code">Geheimcode oder OBS-Link</label>
+    <p class="lead" id="setupLead">Geheimcode aus dem OBS-Link eingeben, oder einfach den ganzen Link einfügen.</p>
+    <label class="lbl" for="code" id="codeLbl">Geheimcode oder OBS-Link</label>
     <input type="text" id="code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="z. B. k7mxq2r9… oder der komplette Link mit remote=…">
-    <div class="hint">Steht im Link als <code>remote=…</code> (20 Zeichen). <b>Mods:</b> den Mod-Code von m00ri (fängt mit <code>mod-</code> an). Bleibt nur in diesem Browser gespeichert. Nur den Namen ändern: Code-Feld leer lassen.</div>
+    <div class="hint" id="codeHint">Steht im Link als <code>remote=…</code> (20 Zeichen). Mods haben eine eigene Seite. Bleibt nur in diesem Browser gespeichert. Nur den Namen ändern: Code-Feld leer lassen.</div>
     <div class="msg" id="codeMsg"></div>
     <label class="lbl" for="myName">Dein Name (optional)</label>
     <input type="text" id="myName" maxlength="24" autocomplete="nickname" spellcheck="false" placeholder="z. B. dein Twitch-Name">
@@ -724,10 +724,12 @@
         <section class="panel" id="modPanel" hidden>
           <details class="fold">
             <summary><h2>Mod-Zugang</h2><span class="sum">Code für Mods, die von zu Hause steuern</span></summary>
-            <p class="lead">Diesen Code bekommen die Mods, nicht deinen Hauptcode. Damit können sie drehen, abhaken, Felder schalten, Pause, ×2/×5, Subs nachtragen und das Rad starten. Nicht: Anzeige, Zähler setzen, Timer löschen, aktive Subs setzen, Alles auf Anfang. Nicht im Stream zeigen.</p>
+            <p class="lead">Die Mods bekommen ihre eigene Seite und diesen Code, nie deinen Hauptcode. Damit können sie Aufgaben abhaken, Sekunden-Aufgaben starten, optionale Felder schalten, Pause/Weiter und die Startphase. Nicht: drehen, ×2/×5, Subs nachtragen, Rad starten, Anzeige, Zähler, Timer löschen, Zurücksetzen. Nicht im Stream zeigen, nur per Privatnachricht.</p>
+            <label class="lbl" for="modUrl">Seite für die Mods</label>
+            <input type="text" id="modUrl" readonly spellcheck="false">
             <label class="lbl" for="modCode">Mod-Code</label>
             <input type="text" id="modCode" readonly spellcheck="false" aria-describedby="modWhere">
-            <div class="obsrow"><button type="button" class="btn primary" id="btnModCopy">Mod-Code kopieren</button></div>
+            <div class="obsrow"><button type="button" class="btn primary" id="btnModBoth">Link + Code kopieren</button> <button type="button" class="btn" id="btnModCopy">Nur Code kopieren</button></div>
             <p class="hint" id="modWhere"></p>
           </details>
         </section>
@@ -797,7 +799,9 @@ const sigOk = (c, env) => isModCode(c) ? typeof env.s2 === "string" && hmacHex(k
 
 // ---------- Grundlagen ----------
 const $ = (id) => document.getElementById(id);
-const LS_KEY = "metroRadFernbedienung";
+const PAGE = "main";                                         // "mod" = Mod-Seite (GitHub …/mods/, wird aus dieser Datei gebaut): nur Mod-Codes, eigener Speicher
+const MOD_URL = "https://m00ri.github.io/metro-fernbedienung/mods/";   // Seite für die Mods
+const LS_KEY = PAGE === "mod" ? "metroRadModFernbedienung" : "metroRadFernbedienung";
 const DEFAULT_RELAY = "https://ntfy.sh";
 const ALPHA = "abcdefghjkmnpqrstuvwxyz23456789";
 const REPLY_TIMEOUT = 15000;          // so lange warten wir auf die Antwort vom Rad
@@ -1032,8 +1036,10 @@ function parseCode(raw) {
   const txt = String(raw || "").trim();
   if (!txt) return { err: "Da steht noch nichts drin." };
   const mc = txt.replace(/\s+/g, "").toLowerCase(), mf = /mod-[0-9a-f]{24}-[0-9a-f]{32}(?![0-9a-f])/.exec(mc);
-  if (mf) return { code: mf[0], relay: null, warn: null };          // Mod-Code von m00ri (auch mit Text drumherum)
+  if (mf) return PAGE === "mod" ? { code: mf[0], relay: null, warn: null }   // Mod-Code von m00ri (auch mit Text drumherum)
+    : { err: "Das ist ein Mod-Code. Mods haben ihre eigene Seite: " + MOD_URL };
   if (/(^|[^a-z])mod-[0-9a-f]/.test(mc)) return { err: "Der Mod-Code ist unvollständig. Kopier ihn nochmal komplett (fängt mit mod- an, rund 60 Zeichen)." };
+  if (PAGE === "mod") return { err: "Hier nur den Mod-Code von m00ri eintragen (fängt mit mod- an, rund 60 Zeichen)." };
   let code = txt, rel = null;
   const m = /[?&#]remote=([^&#\s]*)/i.exec(txt);
   if (m) {
@@ -1527,14 +1533,14 @@ function renderOnRad() {
 const altLay = () => { const s = fsrc(); return !!(s && s.a && s.a.cfg && s.a.cfg.layout === "alt"); };   // Rad zeigt das alte 13er-Layout
 const STYLE_TAG = { gold: ["Joker", "Goldenes Feld"], rad: ["Jackpot", "Grünes Feld"], duel: ["Duell", "Chat-Duell: Der Chat stimmt ab"], miau: ["Chat-Alarm", "Der Chat muss zusammen 100× MEOW oder GO KITTN (das Rad entscheidet 50/50) schreiben, geschafft = Bonus-Dreh"] };
 function fieldRow(f, active, wheel, kat) {                           // kat: Rad mit Kategorien
-  const on = fieldOn(f), pend = !!fieldPend[f.label], locked = on && active <= 2, onWheel = wheel.has(f.label);
+  const on = fieldOn(f), pend = !!fieldPend[f.label], modLock = isModCode(secret) && f.kind !== "o", locked = modLock || (on && active <= 2), onWheel = wheel.has(f.label);
   const tags = [];
   if (f.label in want()) tags.push(h("span", { class: "ft q", text: "vorgemerkt", title: `Wird ans Rad geschickt, sobald es erreichbar ist (dort gerade: ${f.on ? "an" : "aus"})` }));
   if (onWheel) tags.push(h("span", { class: "ft wh", text: "auf dem Rad", title: "Stand beim letzten Dreh auf dem Rad" }));
   if (f.style) tags.push(h("span", { class: "ft " + f.style, text: STYLE_TAG[f.style][0], title: STYLE_TAG[f.style][1] }));
   if (kat && f.kind === "o") tags.push(h("span", { class: "ft opt", text: "optional", title: altLay() ? "Startet aus. Angeschaltet steht es fest auf dem Rad" : "Startet aus. Angeschaltet kommt es in seiner Kategorie dreifach so oft" }));
   if (f.min > 0) tags.push(h("span", { class: "ft", text: `${f.min} Min` }));
-  const tip = locked ? "Mindestens 2 Felder müssen an bleiben"
+  const tip = modLock ? "Mods schalten nur optionale Felder. Den Rest schaltet m00ri." : locked ? "Mindestens 2 Felder müssen an bleiben"
     : kat ? (on ? "Ausschalten" : f.kind === "o" ? (altLay() ? "Anschalten: steht dann fest auf dem Rad" : "Anschalten: kommt dann in seiner Kategorie dreifach so oft") : "Anschalten")
     : f.kind === "" ? (on ? "Aus dem Topf nehmen" : "Zurück in den Topf legen")
     : f.kind === "o" ? (on ? "Ausschalten" : "Anschalten: steht dann fest auf dem Rad")
@@ -1867,6 +1873,7 @@ let fieldMsgT = 0;
 function toggleField(label) {
   const list = fieldList(), f = list.find(x => x.label === label);
   if (!f || fieldPend[label]) return;
+  if (isModCode(secret) && f.kind !== "o") { msgLine("fieldMsg", "w", "Mods schalten nur optionale Felder. Den Rest schaltet m00ri."); clearTimeout(fieldMsgT); fieldMsgT = setTimeout(() => msgLine("fieldMsg", "", ""), 5000); return; }
   const on = fieldOn(f), active = list.filter(fieldOn).length;
   if (on && active <= 2) {
     msgLine("fieldMsg", "w", "Mindestens 2 Felder müssen an bleiben. Schalte erst ein anderes an.");
@@ -1992,7 +1999,7 @@ function start(code) {
   document.body.classList.toggle("modmode", mod);
   $("codePill").textContent = mod ? "Mod-Code" : "Code " + code.slice(0, 4) + "…";
   $("codePill").classList.toggle("mod", mod);
-  $("codePill").title = mod ? "Mod-Code: drehen, abhaken, Felder, Pause, ×2/×5 und Subs nachtragen gehen. Anzeige, Zähler setzen, Timer löschen und Zurücksetzen macht m00ri." : "Dein gespeicherter Geheimcode (gekürzt)";
+  $("codePill").title = mod ? "Mod-Code: abhaken, Sekunden-Aufgaben starten, optionale Felder, Pause und Startphase gehen. Drehen, ×2/×5, Subs nachtragen, Anzeige, Zähler und Zurücksetzen macht m00ri." : "Dein gespeicherter Geheimcode (gekürzt)";
   $("noStatus").textContent = mod ? "Warte auf die erste Meldung vom Rad. Kommt nach einer Minute nichts, läuft bei Kittn vielleicht noch eine Rad-Version ohne Mod-Codes (älter als 12.12. 09:00): m00ri Bescheid sagen." : "Zähler, Timer und Verbindungen kommen mit der ersten Meldung vom Rad.";
   renderModPanel();
   backoff = 1000;
@@ -2033,12 +2040,16 @@ function renderModPanel() {
   $("modPanel").hidden = !secret || mod; if (!secret || mod) return;
   if (modShown[0] !== secret) modShown = [secret, modCodeFor(secret)];
   if ($("modCode").value !== modShown[1]) $("modCode").value = modShown[1];
+  if ($("modUrl").value !== MOD_URL) $("modUrl").value = MOD_URL;
   const caps = cur && cur.a ? String(cur.a.caps || "").split(",") : null;
   $("modWhere").textContent = !caps ? "Ob das Rad bei Kittn den Mod-Code schon kennt, steht hier nach der ersten Meldung vom Rad."
-    : caps.includes("mod") ? "✔ Das Rad bei Kittn kennt Mod-Codes. Mods öffnen die Fernbedienung über den Link, den du ihnen gibst, und tragen dort diesen Code ein."
+    : caps.includes("mod2") ? "✔ Das Rad bei Kittn kennt Mod-Codes und lässt Mods nicht drehen. Schick den Mods Link + Code per Privatnachricht."
+    : caps.includes("mod") ? "⚠ Das Rad bei Kittn ist von 12.12. 09:00: Der Mod-Code geht, aber über ältere Fernbedienungen könnten Mods noch drehen (auf der Mod-Seite sind die Knöpfe weg). Kittn: Cache aktualisieren."
     : "Das Rad bei Kittn ist noch älter als 12.12. 09:00 und kennt Mod-Codes noch nicht. Der Code geht erst nach dem Rad-Update (Kittn: Cache aktualisieren).";
 }
 $("btnModCopy").onclick = (ev) => copyText($("modCode").value, ev.currentTarget);
+$("btnModBoth").onclick = (ev) => copyText("Mod-Fernbedienung fürs Metro-Rad: " + MOD_URL + "\nMod-Code (nicht weitergeben, nicht im Stream zeigen): " + $("modCode").value, ev.currentTarget);
+$("modUrl").addEventListener("focus", () => $("modUrl").select());
 $("modCode").addEventListener("focus", () => $("modCode").select());
 $("obsTest").addEventListener("change", () => { store.obsTest = $("obsTest").checked; saveStore(); renderObs(); });
 $("btnObsCopy").onclick = (ev) => copyText($("obsLink").value, ev.currentTarget);
@@ -2085,8 +2096,17 @@ addEventListener("online", () => { if (secret && !ws) { backoff = 1000; connect(
 setInterval(tick, 1000);
 
 // ---------- Los ----------
+if (PAGE === "mod") {
+  document.title = "Metro-Roulette · Mod-Fernbedienung"; $("pageName").textContent = "MOD-FERNBEDIENUNG";
+  $("setupLead").textContent = "Den Mod-Code von m00ri einfügen und deinen Namen eintragen.";
+  $("codeLbl").textContent = "Mod-Code"; $("code").placeholder = "mod-… (rund 60 Zeichen)";
+  $("codeHint").textContent = "Bekommst du von m00ri per Privatnachricht. Nicht im Stream oder Chat zeigen. Bleibt nur in diesem Browser gespeichert. Nur den Namen ändern: Code-Feld leer lassen.";
+} else if (isModCode(String(store.secret || "")) && location.origin === new URL(MOD_URL).origin) {   // Mod hatte die Hauptseite benutzt (vor 09:30): umziehen
+  try { if (!localStorage.getItem("metroRadModFernbedienung")) localStorage.setItem("metroRadModFernbedienung", JSON.stringify({ secret: store.secret, ...(store.name ? { name: store.name } : {}), ...(store.want ? { want: store.want, wantT: store.wantT } : {}) })); } catch (e) {}
+  delete store.secret; delete store.want; delete store.wantT; saveStore(); location.replace(MOD_URL + location.search);
+}
 const saved = parseCode(store.secret || "");
-if (store.secret && !saved.err) start(saved.code); else showSetup();
+if (store.secret && !saved.err) start(saved.code); else { showSetup(); if (store.secret && saved.err) msgLine("codeMsg", "b", saved.err); }
 </script>
 </body>
 </html>
