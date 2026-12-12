@@ -1654,6 +1654,7 @@ function fieldRow(f, active, wheel, kat) {                           // kat: Rad
   if (f.style) tags.push(h("span", { class: "ft " + f.style, text: STYLE_TAG[f.style][0], title: STYLE_TAG[f.style][1] }));
   if (kat && f.kind === "o") tags.push(h("span", { class: "ft opt", text: "optional", title: altLay() ? (pinEff(f) ? "Startet aus. Angeschaltet steht es fest auf dem Rad" : "Startet aus. Von m00ri gelöst: kommt angeschaltet nur zufällig aufs Rad") : "Startet aus. Angeschaltet kommt es in seiner Kategorie dreifach so oft" }));
   if (f.min > 0) tags.push(h("span", { class: "ft", text: `${f.min} Min` }));
+  if (f.label === "KITTN GIFTET") tags.push(h("span", { class: "ft", text: "5 / 10 / 25 Subs", title: "Das Rad lost bei der Landung aus: 5 (30 %), 10 (50 %) oder 25 Subs (20 %)" }));
   const tip = modLock ? "Mods schalten nur optionale Felder. Den Rest schaltet m00ri." : locked ? "Mindestens 2 Felder müssen an bleiben"
     : kat ? (on ? (altLay() && pinCap() ? "Ausschalten: kommt sofort vom Rad (läuft gerade ein Dreh: danach)" : "Ausschalten") : altLay() ? (pinEff(f) ? "Anschalten: steht dann fest auf dem Rad" : "Anschalten") : f.kind === "o" ? "Anschalten: kommt dann in seiner Kategorie dreifach so oft" : "Anschalten")
     : f.kind === "" ? (on ? "Aus dem Topf nehmen" : "Zurück in den Topf legen")
