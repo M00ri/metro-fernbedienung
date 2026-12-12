@@ -812,7 +812,6 @@ const DEF_FIELDS = [
   { label: "RANGER-GRUSS",  desc: "10 Minuten: Bei jedem neuen Sub steht Kittn auf und salutiert wie ein Ranger. Gift-Bomben zählen einmal, im Kampf erst danach.", min: 10, kat: "subs" },
   { label: "EMOTE-SPIEGEL", desc: "5 Minuten: Ein Mod postet bis zu 5 Kanal-Emotes, Kittn macht jedes Gesicht sofort in die Cam nach. Der Chat bewertet mit 1 bis 10.", min: 5, kat: "sicht" },
   { label: "SUBBER-EINKAUF", desc: "Wer den Dreh ausgelöst hat (letzter Sub/Gift), bestimmt beim nächsten Händler, was Kittn kauft. Keine Antwort? Der Chat stimmt ab. Ein Mod hakt ab.", min: 0, bis: "fertig", kat: "subs" },
-  { label: "AUS DER HÜFTE", desc: "10 Minuten kein Zielen über Visier oder Zielfernrohr, nur aus der Hüfte ballern! Der Chat passt auf.", min: 10, group: "waffe", start: true, kat: "kampf" },
   // ── optional: starten aus, ein Mod schaltet sie an, wenn es passt ──
   { label: "BLICKDUELL",    desc: "Bis Level-Ende: Dreht Kittn einem Bibliothekar den Rücken zu, wählt der Chat einen Satz, den sie laut nachsprechen muss.", min: 0, off: true, bis: "fertig", kat: "aufgabe" },
   { label: "MASKENSTIMME",  desc: "10 Minuten: Solange die Gasmaske auf ist, redet Kittn nur mit schwerem Maskenatmen dazwischen.", min: 10, off: true, group: "stimme", kat: "stimme" },
@@ -825,7 +824,7 @@ const DEF_FIELDS = [
 // 39er mit group (ohne ab/start) und 39er mit ab/start (vor dem Aufräumen am 11.12. abends), zuletzt der 38er-Stand von v14 (vor den Kategorien).
 // Der 38er-Stand von v15 (mit kat) ergibt ohne kat denselben Wert (xvws4awxvr), wird also auch erkannt (geprüft 12.12. für v16).
 // Wer einen davon noch im Browser gespeichert hat, bekommt automatisch die neuen Standardfelder. Eigene Felder bleiben.
-const OLD_DEF_HASHES = ["198idychmio", "10dtgralmap", "s8ithibwf3", "hj0lr5sbm3", "14l3zlsnrh0", "iy0eiht3w7", "1mioqi7mugw", "1m52m9of1uj", "23qskhdvtw", "1mibp6mlf29", "2p54zypmp4", "28qw5z32bol", "sn275abxuz", "24w56sozp6g", "1m0szxsvpkx", "xvws4awxvr", "etwjr7kfnm", "26somstvc4m", "tx7vum0xib", "4jwukqo37o"];   // etwjr7kfnm = Stand v16 (vor CHAT-ALARM / GUTE TAT in der Startphase, 12.12. 07:30) · 26somstvc4m = v17 (39 Felder, vor den 8 harten Feldern 12.12. 09:30)
+const OLD_DEF_HASHES = ["2947unf6e3v", "198idychmio", "10dtgralmap", "s8ithibwf3", "hj0lr5sbm3", "14l3zlsnrh0", "iy0eiht3w7", "1mioqi7mugw", "1m52m9of1uj", "23qskhdvtw", "1mibp6mlf29", "2p54zypmp4", "28qw5z32bol", "sn275abxuz", "24w56sozp6g", "1m0szxsvpkx", "xvws4awxvr", "etwjr7kfnm", "26somstvc4m", "tx7vum0xib", "4jwukqo37o"];   // etwjr7kfnm = Stand v16 (vor CHAT-ALARM / GUTE TAT in der Startphase, 12.12. 07:30) · 26somstvc4m = v17 (39 Felder, vor den 8 harten Feldern 12.12. 09:30)
 
 const LS = "metroRadEinstellungen";
 // Wie patchFields() in metro-rad.html: Das Overlay zieht diese zwei Wünsche vom 12.12. auch bei eigenen Feldlisten nach,
@@ -841,7 +840,7 @@ function patchList(list) {
   }
   return n;
 }
-const LS_VERSION = 23;                                      // 1 = 13 Felder, 2 = 15, 3 = 38 mit fix/Topf, 4 = 39, 5 = mit group, 6 = mit ab/start, 7 = 33 Felder, Chat-Duell fest, 8 = Gruppe pause (STRETCHING, STATIONSFEST), 9 = ohne JOKER (32 Felder), 10 = SUBS ×2 nur noch 5 Min, 11 = Zähler-Standard oben rechts, 12 = RAMBO in Gruppe waffe, 13 = bis abgehakt + Sport (36 Felder)  // 14 = 38 Felder (JUMPING JACKS, AUF EINEM BEIN), keine Chatbefehle  // 15 = Kategorien (kat), kein fix/wheel mehr  // 16 = MIAU-ALARM, Live senden  // 17 = CHAT-ALARM (MEOW / GO KITTN), GUTE TAT erst nach der Startphase  // 18 = 8 harte allgemeine Felder (47 Felder), 19 = 4 davon raus für Silvester (43 Felder), 20 = 6 neue aus den Ideen (49 Felder)
+const LS_VERSION = 24;                                      // 1 = 13 Felder, 2 = 15, 3 = 38 mit fix/Topf, 4 = 39, 5 = mit group, 6 = mit ab/start, 7 = 33 Felder, Chat-Duell fest, 8 = Gruppe pause (STRETCHING, STATIONSFEST), 9 = ohne JOKER (32 Felder), 10 = SUBS ×2 nur noch 5 Min, 11 = Zähler-Standard oben rechts, 12 = RAMBO in Gruppe waffe, 13 = bis abgehakt + Sport (36 Felder)  // 14 = 38 Felder (JUMPING JACKS, AUF EINEM BEIN), keine Chatbefehle  // 15 = Kategorien (kat), kein fix/wheel mehr  // 16 = MIAU-ALARM, Live senden  // 17 = CHAT-ALARM (MEOW / GO KITTN), GUTE TAT erst nach der Startphase  // 18 = 8 harte allgemeine Felder (47 Felder), 19 = 4 davon raus für Silvester (43 Felder), 20 = 6 neue aus den Ideen (49 Felder)
 const OVERLAY = "metro-rad.html";
 const ONLINE = /(^|\.)github\.io$/i.test(location.hostname);   // GitHub-Fassung (…/metro-fernbedienung/einstellungen/): keine metro-rad.html daneben
 const KEYS = ["channel", "source", "sb", "sbpw", "every", "resubs", "spin", "hold", "sound", "subton", "volume", "klang", "widget", "startphase", "bombOn", "bombAt"];
@@ -1068,6 +1067,10 @@ function upgradeFields(st, fromV) {
   if (fromV < 23) {                                          // 23 (12.12. 14:30): ×2/×5 nie mehr aufs Rad, nur noch von Hand in der Fernbedienung
     const mx = st.fields.filter((f) => f.mult > 1 || /^SUBS ×\d+$/.test(L(f)));
     if (mx.length && st.fields.length - mx.length >= 2) { st.fields = st.fields.filter((f) => !mx.includes(f)); msg.push("raus: " + mx.map((f) => f.label).join(", ") + " (×N startest du jetzt von Hand in der Fernbedienung)"); }
+  }
+  if (fromV < 24) {                                          // 24 (12.12. 15:00): AUS DER HÜFTE raus (Wunsch m00ri)
+    const ah = st.fields.filter((f) => L(f) === "AUS DER HÜFTE");
+    if (ah.length && st.fields.length - ah.length >= 2) { st.fields = st.fields.filter((f) => !ah.includes(f)); msg.push("raus: AUS DER HÜFTE"); }
   }
   return msg.length ? "Feldliste angepasst, " + msg.join("; ") + ". Jetzt noch „Jetzt ans Overlay schicken“." : "";
 }
@@ -1299,24 +1302,37 @@ const simLay = () => simLayPick || liveLay() || "alt";
 const WHEEL_N = 13;                                        // wie C.wheelSize in metro-rad.html (altes Layout)
 // Wie composeAlt() + pick() in metro-rad.html: fix-Felder (hier: nicht optional) stehen fest drauf, der Rest wird zufällig auf
 // WHEEL_N aufgefüllt (letztes Ergebnis möglichst nicht). Gezogen wird nach weight (= Breite), das letzte Ergebnis ist gesperrt.
+// 15:00: wie dort immer SUBS_N Subs-Felder (angepinnte zählen mit), zusammen SUBS_P Chance (Breite entsprechend).
+const SUBS_N = 2, SUBS_P = 0.075;
 function simAlt(list, hit, seen, rnd) {
   const pinned = [], pool0 = [];
   list.forEach((f, i) => { if (!f.off) (f.fix ? pinned : pool0).push(i); });
-  const need = Math.max(0, WHEEL_N - pinned.length);
-  const a = [];
+  const isSub = (i) => list[i].kat === "subs";
+  const subPool = pool0.filter(isSub), nonPool = pool0.filter((i) => !isSub(i));
+  const subNeed = Math.max(0, SUBS_N - pinned.filter(isSub).length);
+  const a = [], b = [];
   let last = -1;
   if (pinned.length + pool0.length < 1) return { pinned: 0, pool: 0 };
+  const draw = (src, n, out) => {                          // n zufällige aus src, letztes Ergebnis möglichst nicht
+    out.length = 0;
+    const skipLast = last >= 0 && src.length - 1 >= n && src.includes(last);
+    for (const i of src) if (!(skipLast && i === last)) out.push(i);
+    const k = Math.min(n, out.length);
+    for (let j = 0; j < k; j++) { const r = j + Math.floor(rnd() * (out.length - j)); const x = out[j]; out[j] = out[r]; out[r] = x; }
+    out.length = k; return out;
+  };
   for (let s = 0; s < SIM_SPINS; s++) {
-    a.length = 0;
-    const skipLast = last >= 0 && pool0.length - 1 >= need && pool0.includes(last);
-    for (const i of pool0) if (!(skipLast && i === last)) a.push(i);
-    const k = Math.min(need, a.length);
-    for (let j = 0; j < k; j++) { const r = j + Math.floor(rnd() * (a.length - j)); const x = a[j]; a[j] = a[r]; a[r] = x; }
-    const wheel = pinned.concat(a.slice(0, k));
+    draw(subPool, subNeed, b);
+    draw(nonPool, Math.max(0, WHEEL_N - pinned.length - b.length), a);
+    const wheel = pinned.concat(b, a);
+    let wA = 0, wB = 0;
+    for (const i of wheel) { if (isSub(i)) wB += list[i].weight; else wA += list[i].weight; }
+    const sf = wA && wB ? SUBS_P * wA / (1 - SUBS_P) / wB : 1;
+    const wt = (i) => (wheel.length > 1 && i === last) ? 0 : list[i].weight * (isSub(i) ? sf : 1);
     let tot = 0;
-    for (const i of wheel) tot += (wheel.length > 1 && i === last) ? 0 : list[i].weight;
+    for (const i of wheel) tot += wt(i);
     let r = rnd() * tot, pick = wheel[wheel.length - 1];
-    for (const i of wheel) { const w = (wheel.length > 1 && i === last) ? 0 : list[i].weight; if (!w) continue; r -= w; if (r < 0) { pick = i; break; } }
+    for (const i of wheel) { const w = wt(i); if (!w) continue; r -= w; if (r < 0) { pick = i; break; } }
     for (const i of wheel) seen[i]++;
     hit[pick]++;
     last = pick;
@@ -1361,7 +1377,7 @@ function simulate(list) {
   // Gleichartige Felder haben exakt dieselbe Chance → mitteln, das glättet das Zufallsrauschen.
   // Kategorien: gleiche Kategorie + gleiches Gewicht · altes Layout: fest/zufällig + gleiches Gewicht
   const groups = {};
-  list.forEach((f, i) => { if (!f.off) (groups[(alt ? (f.fix ? "F" : "P") : f.kat) + "|" + f.weight] ||= []).push(i); });
+  list.forEach((f, i) => { if (!f.off) (groups[(alt ? (f.fix ? "F" : "P") + (f.kat === "subs" ? "s" : "") : f.kat) + "|" + f.weight] ||= []).push(i); });
   for (const g of Object.values(groups)) {
     const h = g.reduce((a, i) => a + hit[i], 0) / g.length, sn = g.reduce((a, i) => a + seen[i], 0) / g.length;
     for (const i of g) { hit[i] = h; seen[i] = sn; }
