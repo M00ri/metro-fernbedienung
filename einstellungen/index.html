@@ -22,8 +22,10 @@
     Vorher zeigt liveDiff() unter dem Knopf, was sich im Rad ändert (Vergleich mit dem live gemeldeten Status). Fällt ein Feld weg oder dreht das Rad
     dadurch sofort, braucht der Knopf einen zweiten Klick („Ja, so schicken“, verfällt nach 8 s). Das gesendete Format bleibt gleich.
   - Streamer.bot-Zugang (sb, sbpw) hat keine Felder mehr: Steht er in einem eingelesenen Link, bleibt er im Zustand und im OBS-Link.
-  - Gift-Bombe: Schalter + Zahl (bombOn, bombAt). Standard aus (seit 12.12.): im Link nichts = aus, bombe=N = an ab N (auch bei 100).
-  - Hochzähl-Pling (subton): Standard aus (seit 12.12.), im Link nur subton=1, wenn an. spin/hold Standard 5.
+  - 13.12. (Wunsch m00ri, nicht doppelt): Drehdauer, Ergebnis-Zeit, Gift-Bombe, Ton an/aus, Lautstärke, Pling und Zähler-Ecke gibt es nur
+    noch in der Fernbedienung (Anzeige). Keine Felder mehr hier, nicht im OBS-Link und nicht in conf; die Zustandswerte spin, hold, sound,
+    subton, volume, widget, bombOn, bombAt bleiben nur gemerkt. Eingelesene Links mit diesen Werten: Hinweis, ignoriert (MOVED_FB).
+    Klang (klang) bleibt hier und kommt jetzt immer in den Link (früher nur bei Ton an).
     Gemerkte Stände ohne defRev (DEF_REV) bekommen beim Laden einmal die neuen Standards (siehe loadStored), Felder bleiben.
 -->
 <style>
@@ -303,6 +305,7 @@
   #impText { height: 72px; resize: vertical; font: 13px/1.4 Consolas, monospace; }
   #impMsg { margin-top: 8px; font-size: 13.5px; }
   #impMsg .ok { color: var(--ok); }
+  #impMsg .i { color: var(--muted); }
   #impMsg .ok::before { content: "✔ "; }
   #impMsg .w { color: var(--warn); padding-left: 18px; text-indent: -18px; }
   #impMsg .w::before { content: "⚠ "; }
@@ -422,8 +425,8 @@
 
     <section class="panel p-rad">
       <h2>Rad &amp; Ablauf</h2>
-      <p class="lead">Wann das Rad dreht und wie lange alles dauert.</p>
-      <div class="note" style="margin:0 0 14px">Was in der Fernbedienung live gesetzt ist (Drehdauer, Ergebnis-Zeit, Gift-Bombe, Ton, Lautstärke, Zähler-Ecke), gilt statt der Werte von hier, bis du dort „↺ Zurück auf Link-Werte“ drückst.</div>
+      <p class="lead">Wann das Rad dreht und wann die Startphase endet.</p>
+      <div class="note" style="margin:0 0 14px">Drehdauer, Ergebnis-Zeit, Gift-Bombe, Ton, Lautstärke, Pling und Zähler-Ecke stellst du in der Fernbedienung unter „Anzeige“ ein.</div>
       <div class="grid2">
         <div class="fld">
           <label class="lbl" for="every">Alle wie viele Subs ein Dreh?</label>
@@ -436,74 +439,27 @@
           <label class="switch"><input type="checkbox" id="resubs"><span class="track"><span class="knob"></span></span><span class="sw-txt">Resubs zählen mit</span></label>
           <div class="hint">Neue Subs und Gift-Subs zählen immer.</div>
         </div>
-        <div class="fld">
-          <label class="lbl" for="spin">Drehdauer</label>
-          <div class="unit"><input type="number" id="spin" min="3" max="30" step="1"><span>Sekunden</span></div>
-          <div class="hint">3 bis 30. Standard: 5.</div>
-          <div class="msg" data-msg="spin"></div>
-        </div>
-        <div class="fld">
-          <label class="lbl" for="hold">Ergebnis stehen lassen</label>
-          <div class="unit"><input type="number" id="hold" min="2" max="120" step="1"><span>Sekunden</span></div>
-          <div class="hint">So lange bleibt das Ergebnis stehen. 2 bis 120. Standard: 5.</div>
-          <div class="msg" data-msg="hold"></div>
-        </div>
         <div class="fld full">
           <label class="lbl" for="startphase">Startphase</label>
           <div class="unit"><input type="number" id="startphase" min="0" max="300" step="1"><span>Minuten ab dem Start des Rads</span></div>
           <div class="hint">Prolog bis Ende Riga: Felder mit „Startphase: noch nicht“ (Kampf und Waffen) bleiben draußen. Zählt ab „▶ Rad starten“, früher beenden per Knopf in der Fernbedienung. 0 = keine. 0 bis 300. Standard: 70.</div>
           <div class="msg" data-msg="startphase"></div>
         </div>
-        <div class="fld full">
-          <span class="lbl">Gift-Bombe</span>
-          <label class="switch"><input type="checkbox" id="bombOn"><span class="track"><span class="knob"></span></span><span class="sw-txt">Gift-Bombe (eigene Show ab <span id="bombX">100</span> Gifts auf einmal)</span></label>
-          <div class="unit" id="bombBox" style="margin-top:10px"><span>ab</span><input type="number" id="bombAt" min="10" max="1000" step="1" aria-label="Gift-Bombe ab so vielen Gifts"><span>Gifts auf einmal</span></div>
-          <div class="hint">Blitz, Druckwelle, Tafel und Knall bei vielen Gifts auf einmal. Aus = normale Zählung. 10 bis 1000. Standard: aus (an: ab 100).</div>
-          <div class="msg" data-msg="bombAt"></div>
-        </div>
       </div>
     </section>
 
     <section class="panel fold p-ton">
       <details id="tonFold">
-        <summary><h2>Ton &amp; Zähler-Ecke <span class="tag">Klang, Lautstärke, Pling, Ecke</span></h2></summary>
+        <summary><h2>Klang <span class="tag">Klassik oder Metro</span></h2></summary>
         <div class="inner">
           <div class="grid2">
-            <div class="fld">
-              <span class="lbl">Ton</span>
-              <label class="switch"><input type="checkbox" id="sound"><span class="track"><span class="knob"></span></span><span class="sw-txt">Klicken und Fanfare</span></label>
-              <label class="switch" style="margin-top:8px"><input type="checkbox" id="subton"><span class="track"><span class="knob"></span></span><span class="sw-txt">Pling beim Hochzählen der Subs</span></label>
-              <div class="hint">Pling: Standard aus. Der Ton bei vollem Balken kommt immer. In OBS „Audio über OBS steuern“ anhaken.</div>
-            </div>
-            <div class="fld">
-              <label class="lbl" for="volume">Lautstärke</label>
-              <div class="vol" id="volBox"><input type="range" id="volume" min="0" max="1" step="0.05"><output id="volOut">80 %</output></div>
-              <div class="hint">Standard: 80 %.</div>
-              <div class="msg" data-msg="volume"></div>
-            </div>
             <div class="fld full">
               <span class="lbl">Klang</span>
               <div class="choices two" id="klangBox" role="radiogroup" aria-label="Klang">
                 <label class="choice"><input type="radio" name="klang" value="klassik"><b>Klassik</b><span>Weiches Holz-Tock beim Drehen, heller Glocken-Akkord beim Ergebnis.</span></label>
                 <label class="choice"><input type="radio" name="klang" value="metro"><b>Metro</b><span>Ratsche, Geigerzähler, Tunnelwind; Ding-Dong vom Bahnsteig. Joker: Gasmasken-Atem.</span></label>
               </div>
-              <div class="hint">Zum Vergleichen umstellen, dann in der Vorschau „♪ Ton testen“.</div>
-            </div>
-            <div class="fld full">
-              <span class="lbl">Wo steht der Zähler?</span>
-              <div class="corner" role="radiogroup" aria-label="Ecke des Zählers">
-                <div class="screen" aria-hidden="false">
-                  <label class="c tl" title="oben links"><input type="radio" name="widget" value="tl" aria-label="oben links"></label>
-                  <label class="c tr" title="oben rechts"><input type="radio" name="widget" value="tr" aria-label="oben rechts"></label>
-                  <label class="c bl" title="unten links"><input type="radio" name="widget" value="bl" aria-label="unten links"></label>
-                  <label class="c br" title="unten rechts"><input type="radio" name="widget" value="br" aria-label="unten rechts"></label>
-                </div>
-                <div class="corner-side">
-                  <div class="corner-now" id="cornerNow">oben rechts</div>
-                  <label class="off-btn"><input type="radio" name="widget" value="off" aria-label="Zähler ausblenden">Zähler ausblenden</label>
-                  <div class="hint" style="margin:0">Klick auf eine Ecke. Standard: oben rechts, das Rad kommt darunter.</div>
-                </div>
-              </div>
+              <div class="hint">Zum Vergleichen umstellen, dann in der Vorschau „♪ Ton testen“. Ton an/aus, Lautstärke und Pling: in der Fernbedienung.</div>
             </div>
           </div>
         </div>
@@ -534,7 +490,7 @@
             · <b>optional, startet aus</b>: Das Feld ist beim Start nicht auf dem Rad. m00ri schaltet es in der Fernbedienung live an, z. B. BLICKDUELL, wenn Kittn im Bibliotheks-Level ist. Dann steht es im alten Layout fest auf dem Rad, im Kategorien-Layout kommt es in seiner Kategorie dreifach so oft. Die Chancen hier rechnen optionale Felder als aus.
             · <b>Startphase: noch nicht</b>: Das Feld bleibt in der Startphase (Prolog bis Ende Riga, da gibt es keine Kämpfe gegen Menschen und kaum Waffen) vom Rad. Die Startphase beginnt mit „Rad starten“ und endet nach der Zeit oben unter „Startphase“ oder früher per Knopf in der Fernbedienung.
             · <b>ab Dreh</b>: Das Feld kommt erst ab diesem Dreh aufs Rad, leer = sofort. „Alles auf Anfang“ setzt den Drehzähler auf 0.
-            · <b>Chat-Duell</b> (Art): Das Rad zieht zwei andere Felder, der Chat stimmt mit 1 oder 2 ab. Die Tafel steht so lange wie „Ergebnis stehen lassen“. Danach verschwindet das Rad, Abstimmung und Restzeit laufen unten im Zähler weiter. Ist die Zeit um, ploppt der Gewinner nochmal groß auf (ohne Rad). Abstimmung: mindestens 30 Sekunden, sonst Ergebnis-Zeit + 15 Sekunden. Nie im Duell: optionale Felder (auch wenn sie angeschaltet sind), andere Chat-Duelle, Chat-Alarme und Felder mit <code>fix</code> (bei den Standardfeldern SUBS ×2, SUBS ×5, KITTN GIFTET und QUERSCHLÄGER; im alten Layout stehen sie außerdem immer auf dem Rad). Dazu fehlt, was gerade gesperrt ist: Gruppen-Sperre, Startphase, „ab Dreh“ und offene Aufgaben. Gewinne über ein Duell sind in den Chancen nicht eingerechnet.
+            · <b>Chat-Duell</b> (Art): Das Rad zieht zwei andere Felder, der Chat stimmt mit 1 oder 2 ab. Die Tafel steht so lange wie die Ergebnis-Zeit (Fernbedienung, Anzeige). Danach verschwindet das Rad, Abstimmung und Restzeit laufen unten im Zähler weiter. Ist die Zeit um, ploppt der Gewinner nochmal groß auf (ohne Rad). Abstimmung: mindestens 30 Sekunden, sonst Ergebnis-Zeit + 15 Sekunden. Nie im Duell: optionale Felder (auch wenn sie angeschaltet sind), andere Chat-Duelle, Chat-Alarme und Felder mit <code>fix</code> (bei den Standardfeldern SUBS ×2, SUBS ×5, KITTN GIFTET und QUERSCHLÄGER; im alten Layout stehen sie außerdem immer auf dem Rad). Dazu fehlt, was gerade gesperrt ist: Gruppen-Sperre, Startphase, „ab Dreh“ und offene Aufgaben. Gewinne über ein Duell sind in den Chancen nicht eingerechnet.
             · <b>Chat-Alarm</b> (Art): Der Chat muss zusammen 100× „MEOW“ oder „GO KITTN“ (das Rad entscheidet 50/50) schreiben (90 Sekunden, pro Nachricht zählen höchstens 3, pro Person höchstens 10). Geschafft = Bonus-Dreh. Kommt nicht ins Chat-Duell. Bonus-Drehs sind in den Chancen nicht eingerechnet.
             · <b>Dauer</b>: „Timer“ läuft die eingestellten Minuten. „bis abgehakt“ bleibt im Zähler stehen, bis m00ri es in der Fernbedienung abhakt (z. B. MIAU-TOD, RAMBO). „Rad wartet“ heißt zusätzlich: Der nächste Dreh kommt erst danach (DANKESRUNDE, Sport). Bei Gruppe <code>sport</code> stehen dabei auch die anderen Aufgaben-Timer still.<br>
             · <b>Gruppe</b> (Gruppen-Sperre): Läuft der Timer eines Felds aus einer Gruppe (oder wartet er noch auf seinen Start) oder ist eine Aufgabe „bis abgehakt“ aus der Gruppe noch offen, kommen alle Felder dieser Gruppe nicht aufs Rad, auch angeschaltete optionale, und auch nicht ins Chat-Duell. Dann vertritt ein anderes Feld die Kategorie, hat sie keins mehr, fällt sie für diesen Dreh weg. Beispiel mit den Standardfeldern: Ein offenes RAMBO (Gruppe <code>waffe</code>) nimmt alle Waffen-Felder vom Rad, also die ganze Kategorie 🔪 KAMPF, bis m00ri es in der Fernbedienung abhakt. Nur Felder ohne Timer und ohne „bis abgehakt“ sperren selbst nichts, werden aber mitgesperrt. Felder mit Subs × ohne Gruppe zählen automatisch zu <code>multi</code>. Vorschläge: <code>waffe</code>, <code>stimme</code>, <code>cam</code>, <code>multi</code>, ein eigener Name geht auch. Die Chancen in der Liste gelten ohne laufende Timer, die Sperre ist darin nicht eingerechnet. Kommt trotzdem ein Feld aus einer Gruppe, deren Timer gerade läuft (z. B. als Gewinner im Chat-Duell), stellt sich sein Timer hinten an und startet von selbst, sobald der alte vorbei ist. Streamer.bot bekommt „Rad: FELDNAME“ erst beim echten Start. Gruppe <b>Pause</b> (Standard: STRETCHING, STATIONSFEST): Kittn legt kurz alles weg. Solange so ein Timer läuft, warten auch neue Drehs, und die anderen Aufgaben-Timer stehen still und laufen danach weiter. ×2/×5 und Cam-Filter laufen weiter.
@@ -843,7 +799,9 @@ const LS_VERSION = 25;                                      // 1 = 13 Felder, 2 
 const OVERLAY = "metro-rad.html";
 const ONLINE = /(^|\.)github\.io$/i.test(location.hostname);   // GitHub-Fassung (…/metro-fernbedienung/einstellungen/): keine metro-rad.html daneben
 const KEYS = ["channel", "source", "sb", "sbpw", "every", "resubs", "spin", "hold", "sound", "subton", "volume", "klang", "widget", "startphase", "bombOn", "bombAt"];
-const STORE_ONLY = new Set(["bombOn", "bombAt"]);           // nur gemerkt, im Link heißt das bombe= (siehe linkPairs, importLink)
+const STORE_ONLY = new Set(["bombOn", "bombAt"]);
+const MOVED_FB = new Set(["spin", "hold", "sound", "subton", "volume", "widget", "bombe"]);
+const qDropMoved = (q) => String(q).split("&").filter((s) => !MOVED_FB.has(s.split("=")[0])).join("&");   // gemerkter Stand von vor dem 13.12.: diese Teile schickt die Seite nicht mehr   // 13.12.: nur noch in der Fernbedienung           // nur gemerkt, im Link heißt das bombe= (siehe linkPairs, importLink)
 const NUM = { every: [1, 500, 0], spin: [3, 30, 1], hold: [2, 120, 1], volume: [0, 1, 2], startphase: [0, 300, 0], bombAt: [10, 1000, 0] };   // [min, max, Nachkommastellen]
 const STYLES = ["gold", "rad", "duel", "miau"];
 const GROUP_RE = /^[a-z0-9-]{1,12}$/;                      // wie fieldsFromLink() in metro-rad.html
@@ -1097,7 +1055,7 @@ function loadStored() {
     if (state.hold === 8) { state.hold = DEF.hold; nw.push(`Ergebnis ${DEF.hold} s`); }
     if (state.subton === true) { state.subton = DEF.subton; nw.push("Pling aus"); }
     if (state.bombOn === true && state.bombAt === 100) { state.bombOn = DEF.bombOn; nw.push("Gift-Bombe aus"); }
-    if (nw.length) defMigrated = "Neue Standards übernommen: " + nw.join(", ") + ".";
+    // 13.12.: kein Hinweis mehr, diese Werte stehen nur noch in der Fernbedienung (hier nur noch gemerkt)
   }
   if (Array.isArray(o.fields) && o.fields.length >= 2) {
     const list = o.fields.map((f) => { const x = fullField(f); x.label = x.label.slice(0, 18); x.desc = x.desc.slice(0, 160); return x; });
@@ -1113,7 +1071,7 @@ function loadStored() {
   }
   const lv = o.live;                                         // zuletzt live ans Overlay geschickt (für „Noch nicht geschickt“)
   if (lv && typeof lv === "object" && typeof lv.q === "string" && RC_RE.test(String(lv.code || ""))) {
-    liveSent = { code: String(lv.code), q: lv.q, n: String(lv.n || ""), at: Number(lv.at) || 0, v: Number(lv.v) || 20 };
+    liveSent = { code: String(lv.code), q: qDropMoved(lv.q), n: String(lv.n || ""), at: Number(lv.at) || 0, v: Number(lv.v) || 20 };
   }
 }
 function saveStored() {
@@ -1173,15 +1131,8 @@ function linkPairs(forPreview) {
   }
   if (state.every !== DEF.every) p.push(["every", state.every]);
   if (state.resubs !== DEF.resubs) p.push(["resubs", state.resubs ? 1 : 0]);
-  if (state.spin !== DEF.spin) p.push(["spin", state.spin]);
-  if (state.hold !== DEF.hold) p.push(["hold", state.hold]);
-  if (state.sound !== DEF.sound) p.push(["sound", state.sound ? 1 : 0]);
-  if (state.sound && state.subton) p.push(["subton", 1]);   // Standard aus: nur „an“ kommt in den Link
-  if (state.sound && state.volume !== DEF.volume) p.push(["volume", state.volume]);
-  if (state.sound && state.klang !== DEF.klang) p.push(["klang", state.klang]);
-  if (state.widget !== DEF.widget) p.push(["widget", state.widget]);
+  if (state.klang !== DEF.klang) p.push(["klang", state.klang]);   // 13.12.: Drehdauer, Ergebnis-Zeit, Ton, Lautstärke, Pling, Zähler-Ecke, Gift-Bombe nur noch in der Fernbedienung
   if (state.startphase !== DEF.startphase) p.push(["startphase", state.startphase]);
-  if (state.bombOn) p.push(["bombe", state.bombAt]);        // Gift-Bombe: Standard aus, an = bombe=N (auch bei 100)
   const f = fieldsParam();
   if (f) p.push(["fields", f]);
   return p;
@@ -1197,16 +1148,8 @@ function fillForm() {
   $$('input[name=source]').forEach((r) => (r.checked = r.value === state.source));
   $("#every").value = state.every;
   $("#resubs").checked = state.resubs;
-  $("#spin").value = state.spin;
-  $("#hold").value = state.hold;
   $("#startphase").value = state.startphase;
-  $("#bombOn").checked = state.bombOn;
-  $("#bombAt").value = state.bombAt;
-  $("#sound").checked = state.sound;
-  $("#subton").checked = state.subton !== false;
-  $("#volume").value = state.volume;
   $$('input[name=klang]').forEach((r) => (r.checked = r.value === state.klang));
-  $$('input[name=widget]').forEach((r) => (r.checked = r.value === state.widget));
   $("#path").value = state.path;
   $("#path").placeholder = autoBase();
   $("#remoteOn").checked = state.remoteOn;
@@ -1423,7 +1366,9 @@ function refreshRows() {
   const sim = simulate(valid);
   const maxPct = Math.max(1, ...sim.hit);
   const labels = valid.map((f) => f.label.trim().toUpperCase());
-  const duelSec = Math.max(30, Math.round(state.hold + 15));    // wie duelMs() in metro-rad.html
+  let liveHold = null;                                            // Ergebnis-Zeit steht seit 13.12. in der Fernbedienung: die echte kommt mit dem Status vom Rad
+  try { const h = Number(live.cur && live.cur.a && live.cur.a.cfg && live.cur.a.cfg.hold); if (Number.isFinite(h) && h > 0) liveHold = h; } catch (e) {}   // live ist beim ersten Zeichnen evtl. noch nicht da
+  const duelSec = Math.max(30, Math.round((liveHold || DEF.hold) + 15));   // wie duelMs() in metro-rad.html
   const effGroup = (f) => (GROUP_RE.test(f.group) ? f.group : f.mult > 1 && !f.bis ? "multi" : "");   // mult ohne group zählt als multi (bei „bis abgehakt“ kommt mult nicht in den Link)
   const groupCount = {};
   valid.forEach((f) => { const g = effGroup(f); if (g) groupCount[g] = (groupCount[g] || 0) + 1; });
@@ -1495,7 +1440,7 @@ function refreshRows() {
       if (hasLower(f.label)) t("Tipp: In GROSSBUCHSTABEN passt der Name besser zum Rad.", "i");
       if (f.label.trim().length > 14) t("Langer Name: Er wird auf dem Rad automatisch kleiner geschrieben. Kurz per Testdreh anschauen, ob er noch gut lesbar ist.", "i");
       if (!f.desc.trim()) t("Ohne Beschreibung steht beim Ergebnis nur der Name.", "i");
-      if (f.style === "duel") t(`Chat-Duell: zwei andere Felder, der Chat stimmt mit 1 oder 2 ab. Abstimmung gerade ${duelSec} Sekunden (mindestens 30, sonst Ergebnis-Zeit + 15), danach ploppt der Gewinner groß auf.`, "i");
+      if (f.style === "duel") t(`Chat-Duell: zwei andere Felder, der Chat stimmt mit 1 oder 2 ab. Abstimmung ${liveHold ? "gerade " + duelSec + " Sekunden" : "mindestens 30 Sekunden"} (mindestens 30, sonst Ergebnis-Zeit + 15), danach ploppt der Gewinner groß auf.`, "i");
       if (f.style === "miau") t("Chat-Alarm: Der Chat muss zusammen 100× „MEOW“ oder „GO KITTN“ (50/50) schreiben (90 Sekunden, pro Nachricht zählen höchstens 3, pro Person höchstens 10). Geschafft = Bonus-Dreh.", "i");
       if (f.label.trim().toUpperCase() === "KITTN GIFTET") t("Wie viele Subs, lost das Rad bei der Landung aus: 5 (30 %), 10 (50 %) oder 25 (20 %). Die Zahl vor „Subs“ im Text wird dabei ersetzt.", "i");
       if (f.desc.includes("{subs}")) t("<code>{subs}</code> wird beim Ergebnis durch die Namen der letzten 5 Subber ersetzt.", "i");
@@ -1682,7 +1627,7 @@ $("#channel").addEventListener("input", (e) => { state.channel = e.target.value;
 $("#channel").addEventListener("change", (e) => { const c = normChannel(e.target.value); if (c) { state.channel = c; e.target.value = c; update(); } });
 $$('input[name=source]').forEach((r) => r.addEventListener("change", () => { state.source = r.value; update(); }));
 // Streamer.bot (sb, sbpw): keine Felder mehr, Werte kommen nur aus einem eingelesenen Link oder dem gemerkten Stand
-for (const k of ["every", "spin", "hold", "startphase", "bombAt"]) {
+for (const k of ["every", "startphase"]) {
   const inp = $("#" + k);
   inp.addEventListener("input", () => {
     const p = parseNum(inp.value, k);
@@ -1694,11 +1639,6 @@ for (const k of ["every", "spin", "hold", "startphase", "bombAt"]) {
   inp.addEventListener("change", () => { inp.value = state[k]; inp.classList.remove("bad"); numMsg[k] = null; update(); });
 }
 $("#resubs").addEventListener("change", (e) => { state.resubs = e.target.checked; update(); });
-$("#bombOn").addEventListener("change", (e) => { state.bombOn = e.target.checked; update(); });
-$("#sound").addEventListener("change", (e) => { state.sound = e.target.checked; update(); });
-$("#subton").addEventListener("change", (e) => { state.subton = e.target.checked; update(); });
-$("#volume").addEventListener("input", (e) => { state.volume = round(Number(e.target.value), 2); update(); });
-$$('input[name=widget]').forEach((r) => r.addEventListener("change", () => { state.widget = r.value; update(); }));
 $$('input[name=klang]').forEach((r) => r.addEventListener("change", () => { state.klang = r.value; update(); }));
 $("#path").addEventListener("input", (e) => { state.path = e.target.value; update(); });
 
@@ -1724,28 +1664,9 @@ function settingMessages() {
 
   const add = (k, cond, text) => { const l = numMsg[k] ? [numMsg[k]] : []; if (cond) l.push(["w", text]); n += setMsg(k, l); };
   add("every", state.every < 10, "Unter 10 Subs pro Dreh dreht sich das Rad ständig. Sicher?");
-  add("spin", state.spin < 5, "Unter 5 Sekunden wirkt die Drehung hektisch.");
-  add("hold", state.hold < 4, "Unter 4 Sekunden ist das Ergebnis kaum lesbar.");
   { const l = numMsg.startphase ? [numMsg.startphase] : [];
     if (state.startphase === 0) l.push(["i", "Keine Startphase: Felder mit „Startphase: noch nicht“ sind gleich ab dem Start dabei."]);
     n += setMsg("startphase", l); }
-  { const l = numMsg.bombAt ? [numMsg.bombAt] : [];
-    // Link hat dann kein bombe. Schaltet die Fernbedienung die Show an, nimmt metro-rad.html (applyCfg) 100, nicht bombAt von hier
-    if (!state.bombOn) l.push(["i", `Schaltet die Fernbedienung die Show an, gilt ab ${DEF.bombAt} Gifts, nicht die Zahl hier.`]);
-    n += setMsg("bombAt", l); }
-  $("#bombBox").classList.toggle("off", !state.bombOn);
-  $("#bombAt").disabled = !state.bombOn;
-  $("#bombX").textContent = state.bombAt;
-  n += setMsg("volume", state.sound && state.volume === 0 ? [["w", "Bei 0 % ist nichts zu hören."]] : []);
-
-  $("#volOut").textContent = Math.round(state.volume * 100) + " %";
-  $("#volBox").classList.toggle("off", !state.sound);
-  $("#volume").disabled = !state.sound;
-  $("#klangBox").classList.toggle("off", !state.sound);
-  $("#subton").disabled = !state.sound;
-  $("#pSound").disabled = !state.sound;
-  $("#pSound").title = state.sound ? "" : "Ton ist aus";
-  $("#cornerNow").textContent = state.widget === "off" ? "Zähler ausgeblendet" : "Zähler " + CORNER[state.widget];
 
   const hasCode = RC_RE.test(state.remoteCode);
   $("#rcBox").classList.toggle("off", !state.remoteOn);
@@ -1927,11 +1848,13 @@ function importLink(text) {
       say("w", `<b>radpos=${esc(String(raw).slice(0, 40))}</b> stellt diese Seite nicht ein und fehlt im neuen Link. Bei <code>radpos=mitte</code> bitte <code>&amp;radpos=mitte</code> von Hand an den kopierten Link hängen.`);
       continue;
     }
-    if (k === "bombe") {                                       // Gift-Bombe: 0 = aus, sonst ab N Gifts
-      const c = checkParam(k, raw);
-      if (!c.ok) { say("w", `<b>bombe=${esc(String(raw).slice(0, 40))}</b>: ${c.why}. Standard bleibt (aus).`); continue; }
-      if (c.note) say("w", `<b>bombe</b>: ${c.note}.`);
-      next.bombOn = c.v.on; next.bombAt = c.v.at; taken++; continue;
+    if (MOVED_FB.has(k)) {                                     // 13.12.: nur noch in der Fernbedienung
+      const r = String(raw), FB = "in der Fernbedienung unter „Anzeige“";
+      const NM = { spin: "Drehdauer", hold: "Ergebnis-Zeit", widget: "Zähler-Ecke", volume: "Lautstärke", subton: "Hochzähl-Ton (Pling)", sound: "Ton", bombe: "Gift-Bombe" };
+      say("i", k === "sound" && r === "0" ? `<b>Ton aus</b> (sound=0) gibt es hier nicht mehr: ${FB} heißt das „🔇 Stumm“. Hier ignoriert.`
+        : k === "bombe" && Number(r) > 0 && Number(r) !== 100 ? `<b>Gift-Bombe ab ${esc(r.slice(0, 6))}</b>: ${FB} gibt es nur an/aus, dann ab 100 Gifts. Hier ignoriert.`
+        : `<b>${NM[k]}</b> stellst du jetzt ${FB} ein, hier ignoriert.`);
+      continue;
     }
     if (!KEYS.includes(k) || STORE_ONLY.has(k)) { say("w", `<b>${esc(k)}</b> kennt das Rad nicht, ignoriert.`); continue; }
     const c = checkParam(k, raw);
@@ -2361,7 +2284,10 @@ $("#liveClear").addEventListener("click", () => {
 // In der Fernbedienung live gesetzte Werte (Status a.cfg.own = Schlüssel von S.cfg in metro-rad.html) gelten im Overlay weiter,
 // auch nach dem Schicken von hier (confApply ruft applyCfg auf). Erst „↺ Zurück auf Link-Werte“ in der Fernbedienung löscht sie.
 const OWN_NAMES = { vol: "Lautstärke/Ton", mute: "Lautstärke/Ton", subton: "Hochzähl-Ton", bomb: "Gift-Bombe", hold: "Ergebnis-Zeit", spin: "Drehdauer", widget: "Zähler-Ecke" };
-function liveOwnWarn(a) {                                    // Klartext (ohne HTML) oder ""
+function liveOwnWarn(a) {                                    // 13.12.: diese Werte gibt es nur noch in der Fernbedienung, also keine Warnung mehr
+  return "";
+}
+function liveOwnWarnAlt(a) {                                 // alt, ungenutzt (Klartext oder "")
   const cfg = a && a.cfg && typeof a.cfg === "object" ? a.cfg : null;
   if (!cfg || !Array.isArray(cfg.own)) return "";
   const names = [];
@@ -2469,24 +2395,27 @@ function liveDiff() {
   }
   // Werte (was die Fernbedienung live gesetzt hat, bleibt: steht schon bei liveOwnWarn)
   const cfg = a.cfg && typeof a.cfg === "object" ? a.cfg : null, own = cfg && Array.isArray(cfg.own) ? cfg.own : [], vals = [];
+  const stdNames = [];
   const ch = (key, o, n, txt) => { if (key && own.includes(key)) return; if (o !== null && o !== undefined && o !== n) vals.push(txt(o, n)); };
-  if (cfg) {
-    ch("spin", liveNum(cfg.spin), state.spin, (o, n) => `Drehdauer ${fmt(o)} → ${fmt(n)} s`);
-    ch("hold", liveNum(cfg.hold), state.hold, (o, n) => `Ergebnis-Zeit ${fmt(o)} → ${fmt(n)} s`);
-    ch("widget", CORNER[cfg.widget] ? cfg.widget : null, state.widget, (o, n) => `Zähler-Ecke ${CORNER[o]} → ${CORNER[n]}`);
-    ch("", liveBit(cfg.sound), state.sound, (o, n) => `Ton ${onOff(o)} → ${onOff(n)}`);
-    if (state.sound) {                                          // ohne Ton kommen Lautstärke, Pling und Klang nicht in den Link
-      ch("vol", liveNum(cfg.vol), Math.round(state.volume * 100), (o, n) => `Lautstärke ${o} → ${n} %`);
-      ch("subton", liveBit(cfg.subton), !!state.subton, (o, n) => `Hochzähl-Ton ${onOff(o)} → ${onOff(n)}`);
-    }
+  const chs = (name, key, o, n, txt) => { const b = vals.length; ch(key, o, n, txt); if (vals.length > b) stdNames.push(name); };
+  if (cfg) {                                                    // 13.12.: diese Werte schickt die Seite nicht mehr; ohne eigenen Fernbedienungs-Wert gilt danach der Standard
+    const std = "";
+    chs("Drehdauer", "spin", liveNum(cfg.spin), DEF.spin, (o, n) => `Drehdauer ${fmt(o)} → ${fmt(n)} s${std}`);
+    chs("Ergebnis-Zeit", "hold", liveNum(cfg.hold), DEF.hold, (o, n) => `Ergebnis-Zeit ${fmt(o)} → ${fmt(n)} s${std}`);
+    chs("Zähler-Ecke", "widget", CORNER[cfg.widget] ? cfg.widget : null, DEF.widget, (o, n) => `Zähler-Ecke ${CORNER[o]} → ${CORNER[n]}${std}`);
+    chs("Ton", "", liveBit(cfg.sound), DEF.sound, (o, n) => `Ton ${onOff(o)} → ${onOff(n)}`);
+    chs("Lautstärke", "vol", liveNum(cfg.vol), Math.round(DEF.volume * 100), (o, n) => `Lautstärke ${o} → ${n} %${std}`);
+    chs("Hochzähl-Ton", "subton", liveBit(cfg.subton), !!DEF.subton, (o, n) => `Hochzähl-Ton ${onOff(o)} → ${onOff(n)}${std}`);
     const bit = liveBit(cfg.bomb), ob = bit === null ? null : bit ? (liveNum(cfg.bombAt) || 100) : 0;
-    if (own.includes("bomb")) {                                // an/aus bleibt aus der Fernbedienung, die Schwelle kommt trotzdem von hier
-      const nb = state.bombOn ? state.bombAt : 100;
-      if (bit && ob !== nb) vals.push(`Gift-Bombe ab ${ob} → ab ${nb} Gifts`);
-    } else ch("bomb", ob, state.bombOn ? state.bombAt : 0, (o, n) => `Gift-Bombe ${o ? "ab " + o : "aus"} → ${n ? "ab " + n + " Gifts" : "aus"}`);
+    if (own.includes("bomb")) { if (bit && ob !== 100) vals.push(`Gift-Bombe ab ${ob} → ab 100 Gifts`); }   // an/aus bleibt aus der Fernbedienung, ab 100
+    else chs("Gift-Bombe", "bomb", ob, 0, (o, n) => `Gift-Bombe ${o ? "ab " + o : "aus"} → ${n ? "ab " + n + " Gifts" : "aus"}${std}`);
   }
-  if (state.sound) ch("", KLANG_NAME[a.klang] ? a.klang : null, state.klang, (o, n) => `Klang ${KLANG_NAME[o]} → ${KLANG_NAME[n] || n}`);
+  ch("", KLANG_NAME[a.klang] ? a.klang : null, state.klang, (o, n) => `Klang ${KLANG_NAME[o]} → ${KLANG_NAME[n] || n}`);
   put("i", "Werte: ", vals, 8, " · ");
+  if (stdNames.length) {
+    const nm = stdNames.length > 1 ? stdNames.slice(0, -1).join(", ") + " und " + stdNames[stdNames.length - 1] : stdNames[0];
+    const t = `${nm} ${stdNames.length > 1 ? "gehen" : "geht"} dabei auf Standard. Einstellen jetzt in der Fernbedienung unter „Anzeige“.`; out.push(["i", t, t]);
+  }
   if (SOURCE_NAME[a.source] && a.source !== state.source) {     // eigene Zeile: nur dabei lädt das Overlay neu
     const t = `Sub-Quelle ${SOURCE_NAME[a.source]} → ${SOURCE_NAME[state.source] || state.source} (Overlay lädt dabei einmal kurz neu)`;
     out.push(["i", t, t]);

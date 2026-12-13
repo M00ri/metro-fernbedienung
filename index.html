@@ -1180,7 +1180,7 @@ function describe(c, a) {
       if (a.k === "subton") return { title: a.v ? "Hochzähl-Ton an" : "Hochzähl-Ton aus" };
       if (a.k === "bomb")   return { title: a.v ? "Gift-Bomben-Show an" : "Gift-Bomben-Show aus" };
       if (a.k === "layout") return { title: a.v === "alt" ? "Rad: altes Layout (13 Felder)" : "Rad: Kategorien-Layout" };
-      return { title: liveConf() ? "Anzeige zurück auf Live-Einstellungen" : "Anzeige zurück auf Link-Werte" };
+      return { title: "Anzeige zurück auf Grundwerte" };
     case "restore": return { title: a.force ? "Stand trotzdem wiederherstellen" : "Letzten Stand wiederherstellen" };
     case "bilanz": return { title: a.stop ? "Bilanz stoppen" : "Bilanz zeigen" };
     case "status": return { title: "Status holen" };
@@ -1272,7 +1272,7 @@ function setLimit(on) { limitHit = on; $("limitBanner").hidden = !on; }
 // ---------- Rückmeldungen unten ----------
 function chatBox(cmd) {
   return h("span", { class: "cmdrow" }, h("code", { text: cmd }),
-    h("button", { type: "button", class: "btn", text: "Kopieren", onclick: (ev) => copyText(cmd, ev.currentTarget) }));
+    h("button", { type: "button", class: "btn", text: "Kopieren", title: "Befehl kopieren, dann im Twitch-Chat einfügen.", onclick: (ev) => copyText(cmd, ev.currentTarget) }));
 }
 function dropEntry(e) { clearTimeout(e.hide); if (e.el) e.el.remove(); e.el = null; e.gone = true; }
 function placeToast(el) { const dock = $("dock"); dock.append(el); while (dock.children.length > 3) dock.firstElementChild.remove(); }
@@ -1294,14 +1294,14 @@ function showEntry(e) {
   }
   e.el.className = "toast " + (no ? "refused" : e.state);
   e.el.replaceChildren(
-    h("div", { class: "th" }, h("b", { text: e.title }), h("button", { type: "button", class: "x", "aria-label": "Meldung schließen", text: "×", onclick: () => dropEntry(e) })),
+    h("div", { class: "th" }, h("b", { text: e.title }), h("button", { type: "button", class: "x", "aria-label": "Meldung schließen", title: "Meldung schließen", text: "×", onclick: () => dropEntry(e) })),
     h("div", { class: "tb" }, body));
   clearTimeout(e.hide);
   if (e.state === "done" && !no) e.hide = setTimeout(() => dropEntry(e), 8000);   // abgelehnt: bleibt stehen, bis man sie wegklickt
 }
 function note(title, text) {
   const el = h("div", { class: "toast info", role: "status" },
-    h("div", { class: "th" }, h("b", { text: title }), h("button", { type: "button", class: "x", "aria-label": "Meldung schließen", text: "×", onclick: () => el.remove() })),
+    h("div", { class: "th" }, h("b", { text: title }), h("button", { type: "button", class: "x", "aria-label": "Meldung schließen", title: "Meldung schließen", text: "×", onclick: () => el.remove() })),
     h("div", { class: "tb", text }));
   placeToast(el); setTimeout(() => el.remove(), 10000);
 }
@@ -1532,6 +1532,7 @@ function renderGoals() {
     : api == null ? "Kein Abgleich mit Twitch: von Hand gesetzt, neue Subs zählt das Rad selbst dazu."
     : api <= 1 ? "✔ Mit Twitch abgeglichen (gerade eben), neue Subs kommen sofort dazu." : `Letzter Abgleich mit Twitch vor ${api} Min.${api > 5 ? " Streamer.bot prüfen!" : ""}`;
   $("gShow").textContent = sg.show ? "Im Bild ausblenden" : "Im Bild zeigen";
+  $("gShow").title = sg.show ? "Blendet die Anzeige „Kittns: …“ unten rechts im Stream aus." : "Zeigt die Anzeige „Kittns: …“ unten rechts im Stream wieder an.";
 }
 function doGoalSet() {
   const raw = $("gSet").value.trim(), n = Math.round(Number(raw));
@@ -1556,10 +1557,10 @@ function renderStart() {                                           // Start-Knop
     $("phaseTxt").innerHTML = st.go
       ? `<b>Startphase läuft</b> (Prolog bis Ende Riga): ${n} Kampf- und Waffenfelder noch draußen, vorbei in ca. <b>${Number.isFinite(left) ? left : min} Min</b>.`
       : `<b>Startphase:</b> ${min} Min ab „Rad starten“ (oder bis du sie beendest).`;
-    bp.textContent = "Startphase beenden"; bp.dataset.on = "0"; bp.hidden = !st.go;
+    bp.textContent = "Startphase beenden"; bp.dataset.on = "0"; bp.hidden = !st.go; bp.title = "Beendet die Startphase jetzt: Felder mit „Startphase: noch nicht“ (Kampf, Waffen) kommen ab dem nächsten Dreh mit aufs Rad.";
   } else {
     $("phaseTxt").innerHTML = `<b>Startphase vorbei:</b> ${cur.cats.length ? "alle Felder sind wieder in ihrer Kategorie." : "alle Felder sind im Topf."}`;
-    bp.textContent = "Wieder an"; bp.dataset.on = "1"; bp.hidden = false;
+    bp.textContent = "Wieder an"; bp.dataset.on = "1"; bp.hidden = false; bp.title = "Schaltet die Startphase wieder an, ihre Uhr läuft von vorn.";
   }
 }
 function renderControls() {
@@ -1765,7 +1766,66 @@ const CFG_NUM = {
   hold: { id: "Hold", lo: 2, hi: 120, what: "Ergebnis-Dauer", hint: "So lange bleibt die Ergebnis-Tafel nach dem Dreh stehen." },
   spin: { id: "Spin", lo: 3, hi: 30, what: "Drehdauer", hint: "So lange dreht das Rad." },
 };
-const HINT_VOL = $("hintVol").textContent;                         // Standard-Hinweis unter „Ton vom Rad“
+const HINT_VOL = $("hintVol").textContent;
+// 13.12. (Wunsch m00ri): Jede Aktion zeigt beim Drüberfahren, was sie tut. Knöpfe mit wechselnder Aufschrift setzen ihren Text beim Zeichnen selbst
+// (Pause, Startphase, Im Bild, Stumm, Hochzähl-Ton, Gift-Bombe, Bilanz, Zurück auf Link-Werte); hier nur, wo noch kein title steht.
+const TIPS = {
+  btnChange: "Geheimcode oder deinen Namen ändern.",
+  btnSave: "Speichert Code und Namen in diesem Browser und verbindet mit dem Rad.",
+  btnCancel: "Nichts ändern, zurück zur Fernbedienung.",
+  btnSnapAlarm: "Spielt die letzte Sicherung zurück: Zähler, Drehs, Felder, offene Aufgaben und Timer. Zweimal tippen, danach steht das Rad auf Pause.",
+  btnSnapHide: "Meldung ausblenden: Der jetzige Stand gilt, die Sicherung bleibt unten in der Gefahrenzone.",
+  btnSnapForceA: "Überschreibt den Stand, den das Rad gerade hat, mit der Sicherung.",
+  btnSnapForceD: "Überschreibt den Stand, den das Rad gerade hat, mit der Sicherung.",
+  btnStatus: "Fragt das Rad sofort nach seinem aktuellen Stand.",
+  btnGo: "Startet das Rad: Ab jetzt ist es sichtbar, zählt Subs und dreht. Erst drücken, wenn Metro losgeht.",
+  btnSpin: "Dreht das Rad zusätzlich, der Sub-Zähler bleibt, wie er ist. Ist gerade Pause oder läuft noch etwas, kommt der Dreh danach.",
+  btnAdd1: "Trägt 1 Sub nach, der nicht von selbst angekommen ist: zählt im Rad-Zähler (mit laufendem ×N mehrfach) und bei den aktiven Subs. SPORTSCHULDEN zählt dabei nicht hoch.",
+  btnAdd5: "Trägt 5 Subs nach, die nicht von selbst angekommen sind: zählen im Rad-Zähler (mit laufendem ×N mehrfach) und bei den aktiven Subs. SPORTSCHULDEN zählt dabei nicht hoch.",
+  btnMulti: "Startet das Sub-Event: Für die gewählten Minuten zählt jeder Sub ×N. Immer nur eins gleichzeitig, vorzeitig beenden beim Timer mit „✔ fertig“.",
+  btnBilanz: "Zeigt die Marathon-Bilanz als großen Abspann über den ganzen Bildschirm (60 bis 90 s). Drehs warten so lange, Subs zählen weiter.",
+  btnStop: "Löscht ALLE laufenden und wartenden Timer und alle offenen Aufgaben auf einmal. Zweimal tippen. Einzelne lieber in der Liste abhaken.",
+  btnPinStd: "Alle Pins zurück auf Standard: Was hier angepinnt oder gelöst wurde, gilt wieder wie in der Feldliste.",
+  btnWantDrop: "Vergisst die Feld-Schaltungen, die hier vorgemerkt sind, weil das Rad gerade nicht erreichbar war.",
+  decHold: "1 Sekunde weniger. Gilt erst nach „Übernehmen“.",
+  incHold: "1 Sekunde mehr. Gilt erst nach „Übernehmen“.",
+  applyHold: "Schickt die neue Ergebnis-Zeit ans Rad: So lange bleibt das Ergebnis stehen.",
+  decSpin: "1 Sekunde weniger. Gilt erst nach „Übernehmen“.",
+  incSpin: "1 Sekunde mehr. Gilt erst nach „Übernehmen“.",
+  applySpin: "Schickt die neue Drehdauer ans Rad: So lange dreht es sich.",
+  btnWidgetOff: "Blendet den Zähler im Stream aus. Eine Ecke antippen = wieder an.",
+  cfgVol: "Lautstärke aller Rad-Sounds in Kittns OBS. Geht erst beim Loslassen raus.",
+  btnSet: "Setzt den Rad-Zähler auf die eingetragene Zahl: die schon gezählten Subs (bei 37/50 also 37), nicht die, die noch fehlen. Löst nie einen Dreh aus.",
+  gSetBtn: "Setzt die aktiven Subs („Kittns: …“) auf die eingetragene Zahl. Nur nötig ohne Abgleich mit Twitch.",
+  btnObsCopy: "Kopiert den Link fürs Rad in Kittns OBS. Enthält den Geheimcode, nicht im Stream zeigen.",
+  obsTest: "Hängt den Testmodus (&test=1) an den kopierten Link.",
+  btnModBoth: "Kopiert Mod-Seite und Mod-Code zusammen. Nur privat an den Mod schicken, nie in den Chat.",
+  btnModCopy: "Kopiert nur den Mod-Code. Nur privat weitergeben, nie in den Chat.",
+  btnReset: "Alles auf Anfang: Zähler und Drehs 0, Timer und Warteschlange leer, optionale Felder aus, Startphase an. Zweimal tippen. Nur vor dem Stream, an Tag 2 nie.",
+  btnSnapDanger: "Spielt die letzte Sicherung zurück: Zähler, Drehs, Felder, offene Aufgaben und Timer. Zweimal tippen, danach steht das Rad auf Pause.",
+  // Starttexte, bis das Rad sich meldet (danach setzt das Zeichnen den passenden Text)
+  gShow: "Blendet die Anzeige „Kittns: …“ unten rechts im Stream aus oder wieder ein.",
+  btnProlog: "Beendet die Startphase jetzt bzw. schaltet sie wieder an.",
+  btnPause: "Hält neue Drehs UND alle laufenden Timer an, z. B. für eine Klopause",
+  btnMute: "Schaltet alle Rad-Sounds in Kittns OBS stumm.",
+  btnSubTone: "Das Pling, wenn der Sub-Balken hochzählt. Der Ton, wenn der Balken voll ist, bleibt immer.",
+  btnBomb: "Viele Gifts auf einmal: eigene Show mit Blitz, Tafel und Knall. Aus = Gifts zählen normal, ohne Show.",
+  btnCfgReset: "Alles, was du hier unter Anzeige geändert hast, wieder auf die Grundwerte.",
+};
+const TIPS_SEL = {
+  '[data-l="alt"]': "Altes Layout: 13 Felder mit Namen auf dem Rad. Läuft gerade ein Dreh, wechselt es danach.",
+  '[data-l="kat"]': "Neues Layout: Kategorien mit Zeichen, das Feld dahinter wird verdeckt gezogen. Läuft gerade ein Dreh, wechselt es danach.",
+  '[data-w="tl"]': "Zähler nach oben links, springt sofort hin.",
+  '[data-w="tr"]': "Zähler nach oben rechts, springt sofort hin.",
+  '[data-w="bl"]': "Zähler nach unten links, springt sofort hin.",
+  '[data-w="br"]': "Zähler nach unten rechts, springt sofort hin.",
+};
+for (const [id, tip] of Object.entries(TIPS)) {
+  const el = $(id); if (!el) continue;
+  if (!el.title) el.title = tip;
+  const lab = el.type === "checkbox" ? el.closest("label") : null; if (lab && !lab.title) lab.title = tip;   // Häkchen: auch über dem Text
+}
+for (const [sel, tip] of Object.entries(TIPS_SEL)) document.querySelectorAll(sel).forEach((el) => { if (!el.title) el.title = tip; });                         // Standard-Hinweis unter „Ton vom Rad“
 function curCfg() {                                                // null = Status ohne cfg (altes Overlay) oder noch kein Status
   const c = cur && cur.a.cfg;
   if (!c || typeof c !== "object") return null;
@@ -1787,13 +1847,9 @@ function confTip() {
   return "Kommt aus den Live-Einstellungen (einstellungen.html" + (Number.isFinite(at) && at > 0 ? ", geschickt um " + clockOf(at + cur.skew) : "") + "), nicht mehr aus dem OBS-Link.";
 }
 function ownTag(el, k, c) {                                         // k: ein Schlüssel oder mehrere (Ton = vol + mute)
-  const ks = [].concat(k), live = liveConf();
-  if (ks.some(x => cfgPend[x]) || cfgPend.reset) { el.className = "own pend"; el.textContent = "wird übernommen…"; el.title = ""; }
-  else if (c && ks.some(x => c.own.includes(x))) {
-    el.className = "own me"; el.textContent = "per Fernbedienung gesetzt";
-    el.title = live ? "Per Fernbedienung gesetzt, gilt statt des Werts aus den Live-Einstellungen" : "Per Fernbedienung gesetzt, gilt statt des Werts aus dem OBS-Link";
-  } else { el.className = "own"; el.textContent = !c ? "" : live ? "wie in den Einstellungen (live)" : "wie im OBS-Link"; el.title = c && live ? confTip() : ""; el.hidden = !c; return; }
-  el.hidden = false;
+  const ks = [].concat(k);
+  if (ks.some(x => cfgPend[x]) || cfgPend.reset) { el.className = "own pend"; el.textContent = "wird übernommen…"; el.title = ""; el.hidden = false; return; }
+  el.className = "own"; el.textContent = ""; el.title = ""; el.hidden = true;   // 13.12. (Wunsch m00ri): Marker „per Fernbedienung“ / „wie in den Einstellungen“ weg
 }
 function renderCfg() {
   const c = curCfg(), noteEl = $("cfgNote");
@@ -1847,13 +1903,13 @@ function renderCfg() {
   vEl.disabled = !hasVol || noSound; $("btnMute").disabled = !hasVol || noSound;
   if (!volDrag && vol != null && document.activeElement !== vEl) vEl.value = String(vol);
   $("volNow").textContent = volDrag ? vEl.value + " %" : vol == null ? "–" : vol + " %" + (cfgPend.vol ? " …" : "");
-  const mb = $("btnMute"); mb.textContent = mu ? "🔊 Ton wieder an" : "🔇 Stumm"; mb.classList.toggle("on", !!mu); mb.classList.toggle("pend", !!cfgPend.mute);
+  const mb = $("btnMute"); mb.textContent = mu ? "🔊 Ton wieder an" : "🔇 Stumm"; mb.title = mu ? "Schaltet den Ton vom Rad wieder an." : "Schaltet alle Rad-Sounds in Kittns OBS stumm."; mb.classList.toggle("on", !!mu); mb.classList.toggle("pend", !!cfgPend.mute);
   $("volRow").classList.toggle("muted", !!mu || noSound);
   ownTag($("ownVol"), ["vol", "mute"], c);
   const stb = $("btnSubTone"), st = cfgShown("subton", c);           // Pling beim Hochzählen (Balken-voll-Ton bleibt immer)
   stb.disabled = !c || c.subton == null || noSound; stb.textContent = c && c.subton == null ? "🔔 Hochzähl-Ton (Overlay zu alt)" : (st === 0 ? "🔕 Hochzähl-Ton: aus" : "🔔 Hochzähl-Ton: an") + (cfgPend.subton ? " …" : "");
   stb.classList.toggle("on", st === 0); stb.title = noSound ? "Ton ist im Rad ganz aus (sound=0), der Knopf wirkt nicht." : "Das Pling, wenn der Sub-Balken hochzählt. Der Ton, wenn der Balken voll ist, bleibt immer.";
-  $("hintVol").textContent = noSound ? "Ton ist im OBS-Link bzw. in den Einstellungen ganz aus (sound=0). Diese Regler wirken nicht."
+  $("hintVol").textContent = noSound ? "Ton ist im Rad ganz aus (sound=0 im OBS-Link oder in alten Live-Einstellungen). Diese Regler wirken nicht."
     : c && !hasVol ? "Das Rad in OBS ist noch eine ältere Fassung ohne Ton-Regler. Neue Dateien auf Kittns PC, dann Cache leeren." : HINT_VOL;
   $("hintVol").classList.toggle("warnhint", noSound);
   const bb = $("btnBomb"), bo = cfgShown("bomb", c), bAt = c && c.bombAt > 0 ? Math.round(c.bombAt) : null;   // Gift-Bombe: eigene Show ab bombAt Gifts auf einmal
@@ -1865,15 +1921,13 @@ function renderCfg() {
   if (c && c.subton == null) $("ownSubTone").hidden = true; else ownTag($("ownSubTone"), "subton", c);
   if (c && c.bomb == null) $("ownBomb").hidden = true; else ownTag($("ownBomb"), "bomb", c);
 
-  const own = c ? c.own : [], rb = $("btnCfgReset"), live = liveConf(), wo = live ? "in den Live-Einstellungen" : "im OBS-Link";
+  const own = c ? c.own : [], rb = $("btnCfgReset");
   rb.disabled = !c || !own.length || !!cfgPend.reset;
   rb.textContent = cfgPend.reset ? "↺ wird zurückgesetzt…" : "↺ Zurück auf Link-Werte";   // Name bleibt gleich (steht so in Anleitungen); der Hinweis darunter sagt, wohin
-  rb.title = `Alles, was du hier per Fernbedienung geändert hast, wieder so wie ${wo}.`;
+  rb.title = "Alles, was du hier unter Anzeige geändert hast, wieder auf die Grundwerte.";
   const names = [...new Set(own.map(k => k === "widget" ? "Zähler-Ecke" : k === "vol" || k === "mute" ? "Ton" : k === "subton" ? "Hochzähl-Ton" : k === "bomb" ? "Gift-Bombe" : k === "layout" ? "Rad-Layout" : CFG_NUM[k] ? CFG_NUM[k].what : k))];
-  $("cfgResetHint").textContent = !c ? "" : own.length
-    ? `Per Fernbedienung geändert: ${names.join(", ")}. Der Knopf stellt es zurück auf das, was ${wo} steht.`
-    : `Alles wie ${wo}.`;
-  $("cfgResetHint").title = c && live ? confTip() : "";
+  $("cfgResetHint").textContent = c && own.length ? `Geändert: ${names.join(", ")}. Der Knopf stellt das wieder auf die Grundwerte.` : "";
+  $("cfgResetHint").title = "";
 }
 function renderSeen() {
   const now = Date.now(), ask = asking(), seen = $("seen");
@@ -2324,6 +2378,8 @@ function renderBilanz() {
   bt.classList.toggle("armed", !!bzArm && !left && !bzPend);
   bt.classList.toggle("danger", !!left && !bzPend);
   bt.textContent = bzPend ? "… warte auf das Rad" : left ? "■ Bilanz stoppen" : bzArm ? "🎬 Wirklich zeigen? Nochmal tippen" : "🎬 Bilanz zeigen";
+  bt.title = bzPend ? "Wartet auf die Antwort vom Rad." : left ? "Beendet den Abspann sofort. Danach kommen die wartenden Drehs." : bzArm ? "Nochmal tippen: Die Bilanz läuft dann 60 bis 90 s über den ganzen Bildschirm."
+    : "Zeigt die Marathon-Bilanz als großen Abspann über den ganzen Bildschirm (60 bis 90 s). Zweimal tippen. Drehs warten so lange, Subs zählen weiter.";
   $("bilanzHint").textContent = !cur ? "Geht, sobald sich das Rad meldet."
     : !ok ? "Das Rad bei Kittn ist noch eine ältere Version: in OBS an der Rad-Quelle „Cache der aktuellen Seite aktualisieren“."
     : left ? `Läuft noch ca. ${left} s. Drehs warten so lange, Subs zählen weiter. Stoppen geht sofort.`
