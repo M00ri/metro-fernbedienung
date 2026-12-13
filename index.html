@@ -1150,6 +1150,14 @@ const LIVE_MS = 150000;               // Status jünger = Rad erreichbar (über 
 const wheelUp = () => !!cur && Date.now() - cur.ref < LIVE_MS;
 const want = () => store.want && typeof store.want === "object" && !Array.isArray(store.want) ? store.want : (store.want = {});   // vorgemerkte Felder: label → an/aus
 let wantSent = null;                  // { n, list }: Sammelbefehl unterwegs
+let fieldAsk = { fh: "", n: 0, at: 0 };   // 13.12. 12:00: Nachfragen wegen veralteter Feldliste (je neuer Liste höchstens 2, still per hello)
+function askFields(have, fh) {
+  if (!secret) return;
+  if (fieldAsk.fh !== fh) fieldAsk = { fh, n: 0, at: 0 };
+  if (fieldAsk.n >= 2 || Date.now() - fieldAsk.at < 60000) return;
+  fieldAsk.n++; fieldAsk.at = Date.now();
+  setTimeout(() => { if (!asking()) send("hello", { fh: have }); }, 0);   // das Rad sieht am fh, dass die Liste alt ist, und schickt sie mit
+}
 let fcache;                           // letzter bekannter Felder-Stand (localStorage), solange kein Status da ist
 let upShown = null, lastWantHello = 0;
 let pausePend = null;                 // { on, n }
@@ -1396,6 +1404,7 @@ function takeStatus(p, m) {
   if (cur && pt === cur.pt && p.n === cur.n) { if (a.reply != null) resolveReply(String(a.reply), a.msg); return; }   // dieselbe Meldung über den 2. Weg: nichts neu aufbauen
   if (t > recv + 300000) { if (a.reply != null) resolveReply(String(a.reply), a.msg); return; }   // Zeitstempel weit in der Zukunft: kaputt
   const prevA = cur ? cur.a : (fsrc() || {}).a, prevRef = cur ? cur.ref : 0;
+  let staleF = null;                                                // 13.12. 12:00: Feldliste veraltet (gekürzter ntfy-Status mit anderer Liste)
   if (prevA && Number(a.fv) >= 2) {                                 // gekürzter ntfy-Status (zu groß): Weggelassenes vom letzten Stand (oder Feld-Cache) behalten
     for (const k of Array.isArray(a.cut) ? a.cut.map(String) : ["wheel", "cats", "klang", "source"]) if (!(k in a) && k in prevA) {
       a[k] = k === "timers" && Array.isArray(prevA.timers)          // Timer: Restzeit bis jetzt weiterrechnen, Abgelaufenes weglassen
@@ -1404,7 +1413,10 @@ function takeStatus(p, m) {
     }
     if (Array.isArray(a.cut) && a.cut.includes("fields") && typeof a.fo === "string" && Array.isArray(a.fields) && a.fo.length === a.fields.length && (a.fh == null || String(a.fh) === lblHash(a.fields)))
       a.fields = a.fields.map((x, i) => { if (!Array.isArray(x)) return x; const y = x.slice(); y[1] = a.fo[i] === "1" ? 1 : 0; if (typeof a.fp === "string" && a.fp[i]) { if (a.fp[i] === "-") y.length = Math.min(y.length, 6); else y[6] = Number(a.fp[i]); } return y; });   // an/aus + 📌 aus der Kurzform
-    else if (!cur && typeof a.fo === "string") delete a.fields;  // Kurzform passt nicht zum Cache (Felder geändert): lieber leer als alter Stand
+    else if (typeof a.fo === "string") {                          // Kurzform passt nicht (Felder geändert, z. B. eins gelöscht): Liste ist veraltet
+      staleF = { have: Array.isArray(a.fields) ? lblHash(a.fields) : "", fh: String(a.fh || "") };
+      if (!cur) delete a.fields;                                  // lieber leer als alter Stand
+    }  // Kurzform passt nicht zum Cache (Felder geändert): lieber leer als alter Stand
   }
   const hatch = !!cur && pt < cur.pt && t > cur.t + 15000;           // ältere Rad-Uhr, aber hier viel neuer: Uhr zurückgestellt ODER verspätete Kopie
   if (hatch && !(jumpCand && Math.abs(skew - jumpCand.skew) < 2000 && ((jumpCand.n && jumpCand.n === p.n) || recv - jumpCand.recv >= 1000) && recv - jumpCand.recv < 150000)) {
@@ -1421,6 +1433,7 @@ function takeStatus(p, m) {
       const w = want(); for (const f of cur.fields) if (f.label in w && !!w[f.label] === f.on) delete w[f.label];   // schon so: nichts mehr zu tun
       saveStore();
     }
+    if (staleF) askFields(staleF.have, staleF.fh);                  // nur für Meldungen, die auch übernommen werden
     try { snapTake(a, t); } catch (x) {}                              // Sicherung: letzten guten Stand merken / warnen (Wunsch m00ri 12.12.)
     askFailed = false; renderStatus();
     if (Date.now() - ref < 30000) flushWant();                   // Rad hat sich gerade gemeldet: Vorgemerktes jetzt schicken
