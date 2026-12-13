@@ -736,8 +736,7 @@
                 <div class="hint" id="hintBomb">Viele Gifts auf einmal: eigene Show mit Blitz, Tafel und Knall. Aus = Gifts zählen normal, ohne Show.</div>
               </div>
               <div class="row cfgfoot">
-                <button type="button" class="btn" id="btnCfgReset">↺ Zurück auf Link-Werte</button>
-                <p class="hint" id="cfgResetHint"></p>
+                <p class="hint">Alles hier bleibt fest, bis du es hier änderst. OBS-Link und Live-Einstellungen ändern daran nichts.</p>
               </div>
             </fieldset>
           </details>
@@ -1401,7 +1400,7 @@ function takeStatus(p, m) {
     jumpCand = null;
     cur = { a, t, pt, n: p.n, ref, skew, fields: normFields(a), cats: normCats(a), wheel: new Set(Array.isArray(a.wheel) ? a.wheel.map(String) : []) };
     if (cur.fields.length) {                                     // Felder merken: so kann man sie auch schalten, wenn das Rad nicht erreichbar ist
-      const c = { fv: a.fv, fields: a.fields, cats: a.cats, cfg: a.cfg && typeof a.cfg === "object" ? { layout: a.cfg.layout } : undefined, wheelSize: a.wheelSize, caps: a.caps, at: ref, T: topicCmd };
+      const c = { fv: a.fv, fields: a.fields, cats: a.cats, cfg: a.cfg && typeof a.cfg === "object" ? { layout: a.cfg.layout } : undefined, wheelSize: a.wheelSize, caps: a.caps, at: ref, T: topicCmd, fd: a.fd && typeof a.fd === "object" ? a.fd : undefined };
       if (!store.fcache || JSON.stringify(store.fcache) !== JSON.stringify(c)) { store.fcache = c; fcache = undefined; }
       const w = want(); for (const f of cur.fields) if (f.label in w && !!w[f.label] === f.on) delete w[f.label];   // schon so: nichts mehr zu tun
       saveStore();
@@ -1589,6 +1588,7 @@ function normFields(a) {
     f.style = STYLES.includes(f.style) ? f.style : "";
     f.kat = typeof f.kat === "string" ? f.kat : "";                // Kategorie-Schlüssel, z. B. "kampf" ("" = keine)
     if (typeof f.pinx !== "boolean") f.pinx = null;                 // null = Standard (fix + optionale), sonst von m00ri angepinnt/gelöst
+    if (a.fd && typeof a.fd === "object") f.desc = typeof a.fd[f.label] === "string" ? a.fd[f.label].slice(0, 160) : "";   // Beschreibung (Rad ab 13.12. 11:00); "" = Feld ohne Text
     out.push(f);
   }
   return out;
@@ -1609,7 +1609,7 @@ function normCats(a) {
 function loadFcache() {
   const c = store.fcache;
   if (!c || typeof c !== "object" || c.T !== topicCmd) return null;
-  const a = { fv: c.fv, fields: c.fields, cats: c.cats, cfg: c.cfg, wheelSize: c.wheelSize, caps: c.caps }, fields = normFields(a);
+  const a = { fv: c.fv, fields: c.fields, cats: c.cats, cfg: c.cfg, wheelSize: c.wheelSize, caps: c.caps, fd: c.fd }, fields = normFields(a);
   return fields.length ? { a, fields, cats: normCats(a), wheel: new Set(), ref: Number(c.at) || 0, cached: true } : null;
 }
 const fsrc = () => cur || (fcache === undefined ? (fcache = loadFcache()) : fcache);
@@ -1650,6 +1650,13 @@ const pinCap = () => !!cur && String(cur.a.caps || "").split(",").includes("pin"
 const pinUi = () => !isModCode(secret) && altLay() && pinCap();      // Mods pinnen nicht (das Rad lehnt es auch ab)
 const altLay = () => { const s = fsrc(); return !!(s && s.a && s.a.cfg && s.a.cfg.layout === "alt"); };   // Rad zeigt das alte 13er-Layout
 const STYLE_TAG = { gold: ["Joker", "Goldenes Feld"], rad: ["Jackpot", "Grünes Feld"], duel: ["Duell", "Chat-Duell: Der Chat stimmt ab"], miau: ["Chat-Alarm", "Der Chat muss zusammen 100× MEOW oder GO KITTN (das Rad entscheidet 50/50) schreiben, geschafft = Bonus-Dreh"] };
+function fieldTip(f) {                                               // 13.12. (Wunsch m00ri): beim Drüberfahren steht, was das Feld macht
+  if (typeof f.desc !== "string") return `${f.label}: Die Beschreibung schickt das Rad ab Version 13.12. 11:00 mit (über MQTT).`;
+  if (!f.desc.trim()) return `${f.label}: ohne Beschreibung`;
+  let d = f.desc.replace(/\{subs\}/g, "(Namen der letzten 5 Subber)").replace(/\{ziel\}/g, "(jemand aus dem Chat)");
+  if (f.label === "KITTN GIFTET") d = /\d+(?=\s*Subs)/.test(d) ? d.replace(/\d+(?=\s*Subs)/, "5, 10 oder 25") : d + " (5, 10 oder 25 Subs)";   // das Rad lost die Zahl aus (giftDesc)
+  return `${f.label}: ${d}`;
+}
 function fieldRow(f, active, wheel, kat) {                           // kat: Rad mit Kategorien
   const on = fieldOn(f), pend = !!fieldPend[f.label] || !!(wantSent && wantSent.list.some(([l]) => l === f.label)), modLock = isModCode(secret) && f.kind !== "o", locked = modLock || (on && active <= 2), onWheel = wheel.has(f.label);
   const tags = [];
@@ -1657,7 +1664,7 @@ function fieldRow(f, active, wheel, kat) {                           // kat: Rad
   if (onWheel) tags.push(h("span", { class: "ft wh", text: "auf dem Rad", title: "Stand beim letzten Dreh auf dem Rad" }));
   if (f.style) tags.push(h("span", { class: "ft " + f.style, text: STYLE_TAG[f.style][0], title: STYLE_TAG[f.style][1] }));
   if (kat && f.kind === "o") tags.push(h("span", { class: "ft opt", text: "optional", title: altLay() ? (pinEff(f) ? "Startet aus. Angeschaltet steht es fest auf dem Rad" : "Startet aus. Von m00ri gelöst: kommt angeschaltet nur zufällig aufs Rad") : "Startet aus. Angeschaltet kommt es in seiner Kategorie dreifach so oft" }));
-  if (f.min > 0) tags.push(h("span", { class: "ft", text: `${f.min} Min` }));
+  if (f.min > 0) tags.push(h("span", { class: "ft", text: `${f.min} Min`, title: `Gilt ${f.min} Minuten (läuft als Timer im Zähler-Kasten)` }));
   if (f.label === "KITTN GIFTET") tags.push(h("span", { class: "ft", text: "5 / 10 / 25 Subs", title: "Das Rad lost bei der Landung aus: 5 (30 %), 10 (50 %) oder 25 Subs (20 %)" }));
   const tip = modLock ? "Mods schalten nur optionale Felder. Den Rest schaltet m00ri." : locked ? "Mindestens 2 Felder müssen an bleiben"
     : kat ? (on ? (altLay() && pinCap() ? "Ausschalten: kommt sofort vom Rad (läuft gerade ein Dreh: danach)" : "Ausschalten") : altLay() ? (pinEff(f) ? "Anschalten: steht dann fest auf dem Rad" : "Anschalten") : f.kind === "o" ? "Anschalten: kommt dann in seiner Kategorie dreifach so oft" : "Anschalten")
@@ -1669,7 +1676,7 @@ function fieldRow(f, active, wheel, kat) {                           // kat: Rad
       title: pinned ? (on ? "Angepinnt: steht bei jedem Dreh auf dem Rad. Antippen = lösen (kommt dann nur noch zufällig)" : "Angepinnt: steht bei jedem Dreh auf dem Rad, sobald es an ist. Antippen = lösen")
         : on ? "Anpinnen: steht dann bei jedem Dreh auf dem Rad" : "Anpinnen: wird angeschaltet und steht dann bei jedem Dreh auf dem Rad", onclick: () => togglePin(f.label), text: "📌" }) : null;
   return h("div", { class: "frow" + (on ? "" : " off") + (f.style ? " st-" + f.style : "") + (onWheel ? " onwheel" : "") },
-    h("div", { class: "fl" }, h("b", { text: f.label }), tags.length ? h("div", { class: "ftags" }, tags) : null),
+    h("div", { class: "fl", title: fieldTip(f) }, h("b", { text: f.label }), tags.length ? h("div", { class: "ftags" }, tags) : null),
     pinBtn,
     h("button", { type: "button", role: "switch", "aria-checked": String(on), "aria-label": f.label, "data-label": f.label,
         class: "sw" + (on ? " on" : "") + (pend ? " pend" : "") + (locked ? " locked" : ""), title: tip, onclick: () => toggleField(f.label) },
@@ -1745,7 +1752,7 @@ function catGroups(list, cats, active, wheel, cnt) {
   return parts.filter(c => c.fields.length).map(c => {
     const onWheel = c.fields.filter(f => wheel.has(f.label)).map(f => f.label);
     const d = h("details", { class: "fgroup fcat", open: catOpen()[c.id] === true, style: c.color ? `--kc: ${c.color}; --kt: ${tint(c.color, .32)}` : null },
-      h("summary", { "data-label": "§kat:" + c.id }, h("b", { text: (c.emoji ? c.emoji + " " : "") + c.name }),
+      h("summary", { "data-label": "§kat:" + c.id, title: `${c.name}: antippen zum Auf- oder Zuklappen` }, h("b", { text: (c.emoji ? c.emoji + " " : "") + c.name }),
         h("span", { class: "fcnt", text: cnt(c.fields) }),
         onWheel.length ? h("span", { class: "fonw", text: "auf dem Rad: " + onWheel.join(", ") }) : null),
       h("div", { class: "flist" }, c.fields.map(f => fieldRow(f, active, wheel, true))));
@@ -1768,7 +1775,7 @@ const CFG_NUM = {
 };
 const HINT_VOL = $("hintVol").textContent;
 // 13.12. (Wunsch m00ri): Jede Aktion zeigt beim Drüberfahren, was sie tut. Knöpfe mit wechselnder Aufschrift setzen ihren Text beim Zeichnen selbst
-// (Pause, Startphase, Im Bild, Stumm, Hochzähl-Ton, Gift-Bombe, Bilanz, Zurück auf Link-Werte); hier nur, wo noch kein title steht.
+// (Pause, Startphase, Im Bild, Stumm, Hochzähl-Ton, Gift-Bombe, Bilanz); hier nur, wo noch kein title steht. Felder: Beschreibung vom Rad (fd).
 const TIPS = {
   btnChange: "Geheimcode oder deinen Namen ändern.",
   btnSave: "Speichert Code und Namen in diesem Browser und verbindet mit dem Rad.",
@@ -1810,7 +1817,6 @@ const TIPS = {
   btnMute: "Schaltet alle Rad-Sounds in Kittns OBS stumm.",
   btnSubTone: "Das Pling, wenn der Sub-Balken hochzählt. Der Ton, wenn der Balken voll ist, bleibt immer.",
   btnBomb: "Viele Gifts auf einmal: eigene Show mit Blitz, Tafel und Knall. Aus = Gifts zählen normal, ohne Show.",
-  btnCfgReset: "Alles, was du hier unter Anzeige geändert hast, wieder auf die Grundwerte.",
 };
 const TIPS_SEL = {
   '[data-l="alt"]': "Altes Layout: 13 Felder mit Namen auf dem Rad. Läuft gerade ein Dreh, wechselt es danach.",
@@ -1909,7 +1915,7 @@ function renderCfg() {
   const stb = $("btnSubTone"), st = cfgShown("subton", c);           // Pling beim Hochzählen (Balken-voll-Ton bleibt immer)
   stb.disabled = !c || c.subton == null || noSound; stb.textContent = c && c.subton == null ? "🔔 Hochzähl-Ton (Overlay zu alt)" : (st === 0 ? "🔕 Hochzähl-Ton: aus" : "🔔 Hochzähl-Ton: an") + (cfgPend.subton ? " …" : "");
   stb.classList.toggle("on", st === 0); stb.title = noSound ? "Ton ist im Rad ganz aus (sound=0), der Knopf wirkt nicht." : "Das Pling, wenn der Sub-Balken hochzählt. Der Ton, wenn der Balken voll ist, bleibt immer.";
-  $("hintVol").textContent = noSound ? "Ton ist im Rad ganz aus (sound=0 im OBS-Link oder in alten Live-Einstellungen). Diese Regler wirken nicht."
+  $("hintVol").textContent = noSound ? "Ton ist im Rad ganz aus (sound=0) und bleibt so. Diese Regler wirken nicht."
     : c && !hasVol ? "Das Rad in OBS ist noch eine ältere Fassung ohne Ton-Regler. Neue Dateien auf Kittns PC, dann Cache leeren." : HINT_VOL;
   $("hintVol").classList.toggle("warnhint", noSound);
   const bb = $("btnBomb"), bo = cfgShown("bomb", c), bAt = c && c.bombAt > 0 ? Math.round(c.bombAt) : null;   // Gift-Bombe: eigene Show ab bombAt Gifts auf einmal
@@ -1921,13 +1927,6 @@ function renderCfg() {
   if (c && c.subton == null) $("ownSubTone").hidden = true; else ownTag($("ownSubTone"), "subton", c);
   if (c && c.bomb == null) $("ownBomb").hidden = true; else ownTag($("ownBomb"), "bomb", c);
 
-  const own = c ? c.own : [], rb = $("btnCfgReset");
-  rb.disabled = !c || !own.length || !!cfgPend.reset;
-  rb.textContent = cfgPend.reset ? "↺ wird zurückgesetzt…" : "↺ Zurück auf Link-Werte";   // Name bleibt gleich (steht so in Anleitungen); der Hinweis darunter sagt, wohin
-  rb.title = "Alles, was du hier unter Anzeige geändert hast, wieder auf die Grundwerte.";
-  const names = [...new Set(own.map(k => k === "widget" ? "Zähler-Ecke" : k === "vol" || k === "mute" ? "Ton" : k === "subton" ? "Hochzähl-Ton" : k === "bomb" ? "Gift-Bombe" : k === "layout" ? "Rad-Layout" : CFG_NUM[k] ? CFG_NUM[k].what : k))];
-  $("cfgResetHint").textContent = c && own.length ? `Geändert: ${names.join(", ")}. Der Knopf stellt das wieder auf die Grundwerte.` : "";
-  $("cfgResetHint").title = "";
 }
 function renderSeen() {
   const now = Date.now(), ask = asking(), seen = $("seen");
@@ -2185,12 +2184,6 @@ $("btnBomb").onclick = () => {
   if (!c || c.bomb == null || cfgPend.bomb || cfgPend.reset) return;
   const v = cfgShown("bomb", c) === 0 ? 1 : 0, e = send("cfg", { k: "bomb", v });
   if (e) { cfgPend.bomb = { v, n: e.n }; renderCfg(); }
-};
-$("btnCfgReset").onclick = () => {
-  const c = curCfg();
-  if (!c || !c.own.length || cfgPend.reset) return;
-  const e = send("cfg", { k: "reset", v: 0 });
-  if (e) { cfgPend.reset = { v: 0, n: e.n }; cfgDraft = { hold: null, spin: null }; renderCfg(); }
 };
 
 

@@ -426,7 +426,7 @@
     <section class="panel p-rad">
       <h2>Rad &amp; Ablauf</h2>
       <p class="lead">Wann das Rad dreht und wann die Startphase endet.</p>
-      <div class="note" style="margin:0 0 14px">Drehdauer, Ergebnis-Zeit, Gift-Bombe, Ton, Lautstärke, Pling und Zähler-Ecke stellst du in der Fernbedienung unter „Anzeige“ ein.</div>
+      <div class="note" style="margin:0 0 14px">Drehdauer, Ergebnis-Zeit, Gift-Bombe, Ton, Lautstärke, Pling und Zähler-Ecke stellst du in der Fernbedienung unter „Anzeige“ ein. Dort bleiben sie fest, Schicken von hier ändert sie nicht.</div>
       <div class="grid2">
         <div class="fld">
           <label class="lbl" for="every">Alle wie viele Subs ein Dreh?</label>
@@ -2403,18 +2403,18 @@ function liveDiff() {
     chs("Drehdauer", "spin", liveNum(cfg.spin), DEF.spin, (o, n) => `Drehdauer ${fmt(o)} → ${fmt(n)} s${std}`);
     chs("Ergebnis-Zeit", "hold", liveNum(cfg.hold), DEF.hold, (o, n) => `Ergebnis-Zeit ${fmt(o)} → ${fmt(n)} s${std}`);
     chs("Zähler-Ecke", "widget", CORNER[cfg.widget] ? cfg.widget : null, DEF.widget, (o, n) => `Zähler-Ecke ${CORNER[o]} → ${CORNER[n]}${std}`);
-    chs("Ton", "", liveBit(cfg.sound), DEF.sound, (o, n) => `Ton ${onOff(o)} → ${onOff(n)}`);
+    chs("Ton", "sound", liveBit(cfg.sound), DEF.sound, (o, n) => `Ton ${onOff(o)} → ${onOff(n)}`);
     chs("Lautstärke", "vol", liveNum(cfg.vol), Math.round(DEF.volume * 100), (o, n) => `Lautstärke ${o} → ${n} %${std}`);
     chs("Hochzähl-Ton", "subton", liveBit(cfg.subton), !!DEF.subton, (o, n) => `Hochzähl-Ton ${onOff(o)} → ${onOff(n)}${std}`);
     const bit = liveBit(cfg.bomb), ob = bit === null ? null : bit ? (liveNum(cfg.bombAt) || 100) : 0;
-    if (own.includes("bomb")) { if (bit && ob !== 100) vals.push(`Gift-Bombe ab ${ob} → ab 100 Gifts`); }   // an/aus bleibt aus der Fernbedienung, ab 100
+    if (own.includes("bomb")) { if (bit && ob !== 100 && !own.includes("bombAt")) vals.push(`Gift-Bombe ab ${ob} → ab 100 Gifts`); }   // an/aus bleibt aus der Fernbedienung, ab 100
     else chs("Gift-Bombe", "bomb", ob, 0, (o, n) => `Gift-Bombe ${o ? "ab " + o : "aus"} → ${n ? "ab " + n + " Gifts" : "aus"}${std}`);
   }
   ch("", KLANG_NAME[a.klang] ? a.klang : null, state.klang, (o, n) => `Klang ${KLANG_NAME[o]} → ${KLANG_NAME[n] || n}`);
   put("i", "Werte: ", vals, 8, " · ");
   if (stdNames.length) {
     const nm = stdNames.length > 1 ? stdNames.slice(0, -1).join(", ") + " und " + stdNames[stdNames.length - 1] : stdNames[0];
-    const t = `${nm} ${stdNames.length > 1 ? "gehen" : "geht"} dabei auf Standard. Einstellen jetzt in der Fernbedienung unter „Anzeige“.`; out.push(["i", t, t]);
+    const t = `⚠ ${nm} ${stdNames.length > 1 ? "gehen" : "geht"} dabei auf Standard: Bei Kittn läuft noch eine alte Rad-Version. Erst dort den Cache der Rad-Quelle aktualisieren (ab 13.12. 11:00 bleiben die Werte fest), dann schicken.`; out.push(["w", t, t]);
   }
   if (SOURCE_NAME[a.source] && a.source !== state.source) {     // eigene Zeile: nur dabei lädt das Overlay neu
     const t = `Sub-Quelle ${SOURCE_NAME[a.source]} → ${SOURCE_NAME[state.source] || state.source} (Overlay lädt dabei einmal kurz neu)`;
@@ -2422,7 +2422,7 @@ function liveDiff() {
   }
   const changed = out.length > 0;
   if (!fieldsKnown) out.push(["u", "Felder: Stand im Rad unbekannt.", ""]);
-  return { lines: out, changed, fieldsKnown, risky: removed.length > 0 || spins > 0, sig: removed.join("|") + "#" + spins };
+  return { lines: out, changed, fieldsKnown, risky: removed.length > 0 || spins > 0 || stdNames.length > 0, sig: removed.join("|") + "#" + spins + (stdNames.length ? "#std" : "") };   // alte Rad-Version: Werte gingen auf Standard, also zweimal tippen
 }
 function liveTakeRender() {
   const b = $("#liveTakeBox"); if (!b) return;
