@@ -172,6 +172,18 @@
   .onrad { display: flex; flex-wrap: wrap; gap: 6px; }
   .onrad span { padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line); background: rgba(0,0,0,.3); font: 700 14.5px/1.35 var(--body); color: var(--text); }
   .onrad span.fx { border-color: rgba(255,191,94,.55); color: var(--amber-hi); }
+  /* 13.12. 11:30: Rad von Hand bestücken */
+  .onrad span.hasx { padding-right: 4px; display: inline-flex; align-items: center; gap: 6px; }
+  .onrad span.pend { opacity: .55; }
+  .onrad .wx { border: 0; background: rgba(255,255,255,.08); color: var(--muted); width: 22px; height: 22px; border-radius: 50%; font: 700 13px/1 var(--body); cursor: pointer; padding: 0; }
+  .onrad .wx:hover { background: rgba(255,59,31,.35); color: #fff; }
+  .wheelauto { margin-top: 8px; }
+  .wb { flex: none; min-width: 92px; min-height: 48px; border-radius: 8px; border: 1px solid var(--line); background: rgba(0,0,0,.25); color: var(--text); font: 700 13px/1.15 var(--body); cursor: pointer; padding: 0 8px; }
+  .wb.add { border-color: rgba(120,200,90,.45); color: #bfe8a8; }
+  .wb.drop { border-color: rgba(255,90,60,.45); color: #ffb3a3; }
+  .wb:hover:not(:disabled) { filter: brightness(1.25); }
+  .wb:disabled { opacity: .35; cursor: not-allowed; }
+  .wb.pend { animation: blink .8s ease-in-out infinite; }
   .onradhint { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
   .conns { display: flex; flex-wrap: wrap; gap: 8px; }
   .conns .pill { min-height: 36px; padding: 4px 12px; font-size: 13.5px; }
@@ -580,6 +592,7 @@
             <span class="lbl">Gerade auf dem Rad <small class="lblhint" id="radCount"></small></span>
             <div class="onrad" id="onRad"></div>
             <p class="onradhint" id="radHint"></p>
+            <button type="button" class="btn wheelauto" id="btnWheelAuto" hidden>🎲 Zufällig neu mischen</button>
           </div>
           <div class="sect" id="connSect">
             <span class="lbl">Sub-Zählung im Rad</span>
@@ -1131,6 +1144,7 @@ let secret = null, topicCmd = "", topicSt = "";
 let cur = null;                       // neuester gültiger Status: { a, t, ref, skew }
 const pending = new Map();            // nonce → Eintrag
 let fieldPend = Object.create(null);  // label → { on, n }
+let wheelPend = Object.create(null);  // 13.12. 11:30: label (oder "§auto") → { op, n } (Rad-Bestückung unterwegs)
 let pinPend = Object.create(null);    // label → { v, n } (📌 unterwegs ans Rad)
 const LIVE_MS = 150000;               // Status jünger = Rad erreichbar (über MQTT meldet es sich mindestens alle 2 Min)
 const wheelUp = () => !!cur && Date.now() - cur.ref < LIVE_MS;
@@ -1167,6 +1181,7 @@ function describe(c, a) {
     case "reset":  return { title: "Alles auf Anfang" };
     case "field":  return { title: `Feld ${a.label} ${a.on ? "an" : "aus"}` };
     case "fields": return { title: `Vorgemerkte Felder ans Rad (${(a.list || []).length})` };
+    case "wheel":  return { title: a.op === "auto" ? "Rad neu mischen" : `${a.label} ${a.op === "add" ? "aufs Rad" : "vom Rad"}` };
     case "pin":    return { title: a.all ? "Pins auf Standard" : `📌 ${a.label} ${a.v ? "anpinnen" : "lösen"}` };
     case "multi":  return { title: `SUBS ×${a.n} für ${a.min || 5} Min` };
     case "pause":  return { title: a.on ? "Pause (Drehs + Timer)" : "Weiter (Drehs + Timer)" };
@@ -1232,6 +1247,7 @@ function settle(e) {                                              // Befehl ist 
   }
   if (e.c === "pin" && !e.a.all && pinPend[e.a.label] && pinPend[e.a.label].n === e.n) delete pinPend[e.a.label];
   if (e.c === "pin" && e.a.all && pinPend["§alle"] && pinPend["§alle"].n === e.n) delete pinPend["§alle"];
+  if (e.c === "wheel" && wheelPend[e.a.label || "§auto"] && wheelPend[e.a.label || "§auto"].n === e.n) { delete wheelPend[e.a.label || "§auto"]; if (cur) { renderOnRad(); renderFields(); } }
   if (e.c === "pin" && cur) renderOnRad();                         // 📌-Marken unter „Gerade auf dem Rad“ wieder auf den echten Stand
   if (e.c === "multi") renderMulti();
   if (e.c === "bilanz" && bzPend && bzPend.n === e.n) { bzPend = null; renderBilanz(); }
@@ -1276,7 +1292,7 @@ function chatBox(cmd) {
 function dropEntry(e) { clearTimeout(e.hide); if (e.el) e.el.remove(); e.el = null; e.gone = true; }
 function placeToast(el) { const dock = $("dock"); dock.append(el); while (dock.children.length > 3) dock.firstElementChild.remove(); }
 // Antworten, mit denen das Rad einen Befehl ablehnt (Texte aus CMD.* und rcHandle in metro-rad.html): dann „⚠ nicht ausgeführt“ statt „✔ erledigt“
-const REFUSED = /^(Keine Bilanz am Laufen|Bilanz ging nicht|Rad hat schon einen Stand|Sicherung (?:ungültig|zu groß)|Das Rad dreht gerade|Nichts umgeschaltet|Läuft schon:|Nichts zum Starten|[\s\S]* läuft schon$|inaktiv$|unbekannt$|keine Zahl|Zahl ungültig|Wert ungültig|Nichts offen|Welches\?|Feld „[\s\S]*“ nicht gefunden|Mindestens 2 |Rad läuft schon|Startphase ist im Link abgeschaltet|Einstellungen zu groß|Konnte die Einstellungen nicht|Höchstens \d+ Felder angepinnt|Pins stehen schon auf Standard|Geht nur mit m00ris Hauptcode|Mods können nur)/;
+const REFUSED = /^(Geht nicht:|Keine Bilanz am Laufen|Bilanz ging nicht|Rad hat schon einen Stand|Sicherung (?:ungültig|zu groß)|Das Rad dreht gerade|Nichts umgeschaltet|Läuft schon:|Nichts zum Starten|[\s\S]* läuft schon$|inaktiv$|unbekannt$|keine Zahl|Zahl ungültig|Wert ungültig|Nichts offen|Welches\?|Feld „[\s\S]*“ nicht gefunden|Mindestens 2 |Rad läuft schon|Startphase ist im Link abgeschaltet|Einstellungen zu groß|Konnte die Einstellungen nicht|Höchstens \d+ Felder angepinnt|Pins stehen schon auf Standard|Geht nur mit m00ris Hauptcode|Mods können nur)/;
 const refused = (msg) => typeof msg === "string" && REFUSED.test(msg.trim());
 function showEntry(e) {
   if (e.silent || e.gone) return;
@@ -1637,16 +1653,32 @@ function renderOnRad() {
   $("radSect").hidden = !wl.length; if (!wl.length) return;
   const alt = altLay(), fm = new Map((cur.fields || []).map(f => [f.label, f]));
   const pin = alt ? wl.filter(l => { const f = fm.get(l); return !!f && pinEff(f); }) : [], rest = wl.filter(l => !pin.includes(l));
-  $("onRad").replaceChildren(...pin.map(l => h("span", { class: "fx", text: "📌 " + l, title: "Steht bei jedem Dreh drauf" })),
-    ...rest.map(l => h("span", { text: l, title: alt ? "Diesmal zufällig dabei" : "Diesmal für seine Kategorie gezogen" })));
-  $("radCount").textContent = `– ${wl.length} Felder`;
-  $("radHint").textContent = alt
-    ? `📌 = immer dabei${isModCode(secret) ? "" : " (anpinnen unten bei den Feldern)"}. Die anderen ${rest.length} werden vor jedem Dreh neu aus den angeschalteten gezogen.`
-    : "Je Kategorie eins, auf dem Rad verdeckt. Wird vor jedem Dreh neu gezogen.";
+  const ed = wheelUi(), hand = alt && Number(cur.a.wh) === 1, max = Number(cur.a.wheelSize) || 13;
+  const chip = (l, fx) => {
+    const wp = wheelPend[l], fd = fm.get(l);
+    return h("span", { class: (fx ? "fx" : "") + (ed ? " hasx" : "") + (wp ? " pend" : ""), title: (fd ? fieldTip(fd) + "\n\n" : "") + (fx ? "📌 Steht bei jedem Dreh drauf" : hand ? "Von dir bestückt" : alt ? "Diesmal zufällig dabei" : "Diesmal für seine Kategorie gezogen") },
+      (fx ? "📌 " : "") + l,
+      ed ? h("button", { type: "button", class: "wx", text: wp ? "…" : "✕", "aria-label": `${l} vom Rad werfen`, title: `${l} vom Rad werfen: steht beim nächsten Dreh nicht drauf (danach wird wieder gemischt)`, onclick: () => wheelCmd("drop", l) }) : null);
+  };
+  $("onRad").replaceChildren(...pin.map(l => chip(l, true)), ...rest.map(l => chip(l, false)));
+  $("radCount").textContent = alt ? `– ${wl.length} von ${max} Feldern${hand ? " · von Hand bestückt" : ""}` : `– ${wl.length} Felder`;
+  $("radHint").textContent = !alt ? "Je Kategorie eins, auf dem Rad verdeckt. Wird vor jedem Dreh neu gezogen."
+    : hand ? `Von dir bestückt: Der nächste Dreh nimmt genau diese Felder${wl.length < max ? `, ${max - wl.length} ${max - wl.length === 1 ? "Platz" : "Plätze"} frei (unten bei den Feldern „＋ aufs Rad“)` : ""}. Danach wird wieder gemischt.`
+    : `📌 = immer dabei${isModCode(secret) ? "" : " (anpinnen unten bei den Feldern)"}. Die anderen ${rest.length} werden vor jedem Dreh neu aus den angeschalteten gezogen.${ed ? " ✕ = vom Rad werfen, dann unten bei den Feldern „＋ aufs Rad“: So bleibt es für den nächsten Dreh, wie du es baust." : ""}`;
+  const ba = $("btnWheelAuto"); ba.hidden = !(ed && hand); ba.disabled = !!wheelPend["§auto"]; ba.textContent = wheelPend["§auto"] ? "🎲 wird gemischt…" : "🎲 Zufällig neu mischen";
 }
 // 📌 (10:30): angepinnt = steht im alten Layout bei jedem Dreh drauf (solange an). Standard: feste (f) und optionale (o), sonst wie m00ri es gesetzt hat.
 const pinEff = (f) => pinPend[f.label] ? !!pinPend[f.label].v : f.pinx !== null && f.pinx !== undefined ? !!f.pinx : f.kind === "f" || f.kind === "o";
 const pinCap = () => !!cur && String(cur.a.caps || "").split(",").includes("pin");
+const wheelCap = () => !!cur && String(cur.a.caps || "").split(",").includes("wheel");
+const wheelUi = () => !isModCode(secret) && altLay() && wheelCap();  // 13.12. 11:30: Rad von Hand bestücken (nur m00ri, nur altes Layout)
+function wheelCmd(op, label) {
+  const k = label || "§auto";
+  if (!wheelUi() || wheelPend[k]) return;
+  if (!wheelUp()) { if (secret && !asking()) send("status", {}); fieldNote("w", "Frage das Rad, ob es da ist… gleich nochmal tippen."); return; }
+  const e = send("wheel", { op, label: label || "" });
+  if (e) { wheelPend[k] = { op, n: e.n }; renderOnRad(); renderFields(); }
+}
 const pinUi = () => !isModCode(secret) && altLay() && pinCap();      // Mods pinnen nicht (das Rad lehnt es auch ab)
 const altLay = () => { const s = fsrc(); return !!(s && s.a && s.a.cfg && s.a.cfg.layout === "alt"); };   // Rad zeigt das alte 13er-Layout
 const STYLE_TAG = { gold: ["Joker", "Goldenes Feld"], rad: ["Jackpot", "Grünes Feld"], duel: ["Duell", "Chat-Duell: Der Chat stimmt ab"], miau: ["Chat-Alarm", "Der Chat muss zusammen 100× MEOW oder GO KITTN (das Rad entscheidet 50/50) schreiben, geschafft = Bonus-Dreh"] };
@@ -1661,7 +1693,7 @@ function fieldRow(f, active, wheel, kat) {                           // kat: Rad
   const on = fieldOn(f), pend = !!fieldPend[f.label] || !!(wantSent && wantSent.list.some(([l]) => l === f.label)), modLock = isModCode(secret) && f.kind !== "o", locked = modLock || (on && active <= 2), onWheel = wheel.has(f.label);
   const tags = [];
   if (f.label in want()) tags.push(h("span", { class: "ft q", text: "vorgemerkt", title: `Wird ans Rad geschickt, sobald es erreichbar ist (dort gerade: ${f.on ? "an" : "aus"})` }));
-  if (onWheel) tags.push(h("span", { class: "ft wh", text: "auf dem Rad", title: "Stand beim letzten Dreh auf dem Rad" }));
+  if (onWheel) tags.push(h("span", { class: "ft wh", text: "auf dem Rad", title: "Steht gerade auf dem Rad" }));
   if (f.style) tags.push(h("span", { class: "ft " + f.style, text: STYLE_TAG[f.style][0], title: STYLE_TAG[f.style][1] }));
   if (kat && f.kind === "o") tags.push(h("span", { class: "ft opt", text: "optional", title: altLay() ? (pinEff(f) ? "Startet aus. Angeschaltet steht es fest auf dem Rad" : "Startet aus. Von m00ri gelöst: kommt angeschaltet nur zufällig aufs Rad") : "Startet aus. Angeschaltet kommt es in seiner Kategorie dreifach so oft" }));
   if (f.min > 0) tags.push(h("span", { class: "ft", text: `${f.min} Min`, title: `Gilt ${f.min} Minuten (läuft als Timer im Zähler-Kasten)` }));
@@ -1675,9 +1707,16 @@ function fieldRow(f, active, wheel, kat) {                           // kat: Rad
   const pinBtn = pinUi() ? h("button", { type: "button", class: "pinb" + (pinned ? " on" : "") + (ppend ? " pend" : ""), "aria-pressed": String(pinned), "aria-label": `${f.label} anpinnen`, "data-label": "§pin:" + f.label,
       title: pinned ? (on ? "Angepinnt: steht bei jedem Dreh auf dem Rad. Antippen = lösen (kommt dann nur noch zufällig)" : "Angepinnt: steht bei jedem Dreh auf dem Rad, sobald es an ist. Antippen = lösen")
         : on ? "Anpinnen: steht dann bei jedem Dreh auf dem Rad" : "Anpinnen: wird angeschaltet und steht dann bei jedem Dreh auf dem Rad", onclick: () => togglePin(f.label), text: "📌" }) : null;
+  let wb = null;                                                      // 13.12. 11:30: Rad von Hand bestücken
+  if (wheelUi()) {
+    const wp = wheelPend[f.label], full = wheel.size >= (Number(cur.a.wheelSize) || 13), why = cur.a.wx && typeof cur.a.wx === "object" ? cur.a.wx[f.label] : "";
+    if (onWheel) wb = h("button", { type: "button", class: "wb drop" + (wp ? " pend" : ""), text: wp ? "…" : "✕ runter", title: `${f.label} vom Rad werfen: steht beim nächsten Dreh nicht drauf (danach wird wieder gemischt)`, onclick: () => wheelCmd("drop", f.label) });
+    else if (!full) wb = h("button", { type: "button", class: "wb add" + (wp ? " pend" : ""), text: wp ? "…" : "＋ aufs Rad", disabled: !on || !!why,
+      title: !on ? `${f.label} ist aus: erst anschalten, dann aufs Rad packen` : why ? `Geht gerade nicht: ${f.label} ${why}` : `${f.label} aufs Rad packen: steht beim nächsten Dreh drauf`, onclick: () => wheelCmd("add", f.label) });
+  }
   return h("div", { class: "frow" + (on ? "" : " off") + (f.style ? " st-" + f.style : "") + (onWheel ? " onwheel" : "") },
     h("div", { class: "fl", title: fieldTip(f) }, h("b", { text: f.label }), tags.length ? h("div", { class: "ftags" }, tags) : null),
-    pinBtn,
+    wb, pinBtn,
     h("button", { type: "button", role: "switch", "aria-checked": String(on), "aria-label": f.label, "data-label": f.label,
         class: "sw" + (on ? " on" : "") + (pend ? " pend" : "") + (locked ? " locked" : ""), title: tip, onclick: () => toggleField(f.label) },
       h("span", { class: "track" }, h("span", { class: "knob" })), h("span", { class: "swt", text: pend ? "…" : on ? "an" : "aus" })));
@@ -1792,6 +1831,7 @@ const TIPS = {
   btnMulti: "Startet das Sub-Event: Für die gewählten Minuten zählt jeder Sub ×N. Immer nur eins gleichzeitig, vorzeitig beenden beim Timer mit „✔ fertig“.",
   btnBilanz: "Zeigt die Marathon-Bilanz als großen Abspann über den ganzen Bildschirm (60 bis 90 s). Drehs warten so lange, Subs zählen weiter.",
   btnStop: "Löscht ALLE laufenden und wartenden Timer und alle offenen Aufgaben auf einmal. Zweimal tippen. Einzelne lieber in der Liste abhaken.",
+  btnWheelAuto: "Verwirft deine Bestückung von Hand: Das Rad wird wieder zufällig bestückt (angepinnte + Rest zufällig).",
   btnPinStd: "Alle Pins zurück auf Standard: Was hier angepinnt oder gelöst wurde, gilt wieder wie in der Feldliste.",
   btnWantDrop: "Vergisst die Feld-Schaltungen, die hier vorgemerkt sind, weil das Rad gerade nicht erreichbar war.",
   decHold: "1 Sekunde weniger. Gilt erst nach „Übernehmen“.",
@@ -2081,6 +2121,7 @@ function togglePin(label) {                                          // 📌 (10
   const e = send("pin", { label, v });
   if (e) { pinPend[label] = { v, n: e.n }; renderFields(); }
 }
+$("btnWheelAuto").onclick = () => wheelCmd("auto", "");
 $("btnPinStd").onclick = () => {
   if (pinPend["§alle"] || !pinUi()) return;
   if (!wheelUp()) { if (secret && !asking()) send("status", {}); fieldNote("w", "Frage das Rad, ob es da ist… gleich nochmal tippen."); return; }
@@ -2399,7 +2440,7 @@ function showSetup() {
 function start(code) {
   disconnect();
   for (const e of pending.values()) { clearTimeout(e.timer); dropEntry(e); }
-  pending.clear(); fieldPend = Object.create(null); pinPend = Object.create(null); pausePend = null;
+  pending.clear(); fieldPend = Object.create(null); pinPend = Object.create(null); wheelPend = Object.create(null); pausePend = null;
   cfgPend = Object.create(null); cfgDraft = { hold: null, spin: null };
   secret = code;
   const T = topicFor(code); topicCmd = T + "-cmd"; topicSt = T + "-st"; mqStart(T);
