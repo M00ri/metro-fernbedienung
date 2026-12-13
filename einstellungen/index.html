@@ -13,7 +13,8 @@
   - Fernsteuerung: remote=<Geheimcode> (20 Zeichen) kommt nur in den OBS-Link, nie in die Vorschau.
   - Das Overlay hat zwei Rad-Layouts (umschaltbar in der Fernbedienung, Anzeige → Rad-Layout):
     alt (Standard seit 12.12. 07:30) = 13 Felder mit Namen: fix-Felder und angeschaltete optionale stehen immer drauf, der Rest
-    wird zufällig aufgefüllt, Breite (und damit Chance) = weight. kat = Kategorien (CATS): jede der 6 Kategorien genau einmal,
+    wird zufällig aufgefüllt, Breite (und damit Chance) = weight. Seit 13.12. 14:00 bleibt das Rad stehen: nach jedem Dreh wird nur
+    das getroffene Feld ersetzt (angepinnte bleiben). kat = Kategorien (CATS): jede der 6 Kategorien genau einmal,
     alle Stücke gleich groß, nur ihr Zeichen; das Feld dahinter wird verdeckt nach weight gezogen. off = optional (startet aus).
     Die Chancen im Editor kommen aus einer Simulation (simulate()) für das gewählte Layout (Knopf über den Feldern).
   - Live ans Overlay schicken: Mit Fernsteuerung an schickt der Knopf die Einstellungen (ohne Kanal, Code, Streamer.bot)
@@ -483,7 +484,7 @@
       <details id="fieldHelp" class="help">
         <summary>Erklärung: Layouts, Spalten und Schalter</summary>
         <div class="inner">
-          <div class="note kinfo" data-lay="alt">Pro Dreh stehen 13 Felder mit Namen auf dem Rad. Immer drauf sind die Felder mit <code>fix</code> (bei den Standardfeldern KITTN GIFTET und CHAT-DUELL) und angeschaltete optionale Felder. Der Rest wird bei jedem Dreh zufällig aus allen anderen angeschalteten Feldern aufgefüllt, das letzte Ergebnis möglichst nicht. Das <b>Gewicht</b> ist die Breite des Stücks: 2 = doppelt so breit, also doppelt so oft. Das letzte Ergebnis ist beim Drehen gesperrt. Kategorien sortieren hier nur die Felder in der Fernbedienung.</div>
+          <div class="note kinfo" data-lay="alt">Pro Dreh stehen 13 Felder mit Namen auf dem Rad. Immer drauf sind die Felder mit <code>fix</code> (bei den Standardfeldern KITTN GIFTET und CHAT-DUELL) und angeschaltete optionale Felder. Der Rest wird zufällig aus allen anderen angeschalteten Feldern aufgefüllt. Das Rad bleibt dann stehen: Nach jedem Dreh fliegt nur das getroffene Feld runter (angepinnte bleiben drauf) und bekommt an seiner Stelle einen zufälligen Ersatz. Das <b>Gewicht</b> ist die Breite des Stücks: 2 = doppelt so breit, also doppelt so oft. Das letzte Ergebnis ist beim Drehen gesperrt. Kategorien sortieren hier nur die Felder in der Fernbedienung.</div>
           <div class="note kinfo" data-lay="kat">Pro Dreh steht jede Kategorie mit einem Stück auf dem Rad, alle Stücke gleich groß, bei 6 Kategorien also 6 Stücke. Auf dem Rad steht nur das Zeichen der Kategorie, welches Feld dahintersteckt, wird verdeckt gezogen. Das entscheidet das <b>Gewicht</b> unter ihren angeschalteten Feldern. Das letzte Ergebnis wird dabei ausgelassen, wenn die Kategorie noch andere Felder hat. Beim Drehen ist jedes Stück gleich wahrscheinlich, nur das letzte Ergebnis ist gesperrt. Hat eine Kategorie gerade kein mögliches Feld (z. B. in der Startphase), fällt sie für diesen Dreh weg. Optionale Felder starten aus; angeschaltet kommen sie in ihrer Kategorie dreifach so oft.</div>
           <div class="legend">
             <b>Timer</b>: Minuten, die im Zähler runterlaufen. 0 = kein Timer.
@@ -1256,8 +1257,9 @@ const liveLay = () => {                                    // live wird weiter u
 };
 const simLay = () => simLayPick || liveLay() || "alt";
 const WHEEL_N = 13;                                        // wie C.wheelSize in metro-rad.html (altes Layout)
-// Wie composeAlt() + pick() in metro-rad.html: fix-Felder (hier: nicht optional) stehen fest drauf, der Rest wird zufällig auf
-// WHEEL_N aufgefüllt (letztes Ergebnis möglichst nicht). Gezogen wird nach weight (= Breite), das letzte Ergebnis ist gesperrt.
+// Wie composeAlt() + pick() + swapHit() in metro-rad.html: fix-Felder (hier: nicht optional) stehen fest drauf, der Rest wird zufällig auf
+// WHEEL_N aufgefüllt. Gezogen wird nach weight (= Breite), das letzte Ergebnis ist gesperrt. Seit 14:00 bleibt das Rad stehen:
+// Nach jedem Dreh wird nur das getroffene Feld (nicht fix) an seiner Stelle durch ein zufälliges anderes derselben Art ersetzt.
 // 15:00: wie dort immer SUBS_N Subs-Felder (angepinnte zählen mit), zusammen SUBS_P Chance (Breite entsprechend).
 const SUBS_N = 2, SUBS_P = 0.075;
 function simAlt(list, hit, seen, rnd) {
@@ -1277,10 +1279,12 @@ function simAlt(list, hit, seen, rnd) {
     for (let j = 0; j < k; j++) { const r = j + Math.floor(rnd() * (out.length - j)); const x = out[j]; out[j] = out[r]; out[r] = x; }
     out.length = k; return out;
   };
+  draw(subPool, subNeed, b);
+  draw(nonPool, Math.max(0, WHEEL_N - pinned.length - b.length), a);
+  const wheel = pinned.concat(b, a), onW = new Uint8Array(list.length), isPin = new Uint8Array(list.length);
+  for (const i of wheel) onW[i] = 1;
+  for (const i of pinned) isPin[i] = 1;
   for (let s = 0; s < SIM_SPINS; s++) {
-    draw(subPool, subNeed, b);
-    draw(nonPool, Math.max(0, WHEEL_N - pinned.length - b.length), a);
-    const wheel = pinned.concat(b, a);
     let wA = 0, wB = 0;
     const wOf = (i) => list[i].pct > 0 ? 1 : list[i].weight;     // 12:00: Feld mit Fest %: Gewicht zählt nicht (wie im Rad)
     for (const i of wheel) { if (isSub(i)) wB += wOf(i); else wA += wOf(i); }
@@ -1301,6 +1305,18 @@ function simAlt(list, hit, seen, rnd) {
     for (const i of wheel) seen[i]++;
     hit[pick]++;
     last = pick;
+    if (!isPin[pick]) {                                    // 14:00: nur das Getroffene wird ersetzt (Subs-Felder auf SUBS_N halten; keins frei: bleibt)
+      let subIn = 0;
+      for (const i of wheel) if (i !== pick && isSub(i)) subIn++;
+      const wantSub = subIn < SUBS_N;
+      let src = wantSub ? subPool : nonPool, n = 0;
+      for (const i of src) if (!onW[i]) n++;
+      if (!n && wantSub) { src = nonPool; for (const i of src) if (!onW[i]) n++; }
+      if (n) {
+        let r = Math.floor(rnd() * n);
+        for (const i of src) if (!onW[i] && r-- === 0) { wheel[wheel.indexOf(pick)] = i; onW[pick] = 0; onW[i] = 1; break; }
+      }
+    }
   }
   return { pinned: pinned.length, pool: pool0.length };
 }

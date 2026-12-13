@@ -1660,30 +1660,34 @@ function flushWant() {                                               // Vorgemer
   if (e) wantSent = { n: e.n, list };
   renderFields();
 }
-// Gerade auf dem Rad (Wunsch m00ri 12.12.): die Felder, die das Rad jetzt zeigt. 📌 = steht bei jedem Dreh drauf, der Rest wird vor jedem Dreh neu gezogen.
+// Gerade auf dem Rad (Wunsch m00ri 12.12.): die Felder, die das Rad jetzt zeigt. 📌 = steht bei jedem Dreh drauf.
+// 13.12. 14:00 (caps "keep"): Im alten Layout bleibt das Rad stehen, nach jedem Dreh wird nur das getroffene Feld ersetzt (angepinnte bleiben).
 function renderOnRad() {
   const wl = cur && cur.wheel ? [...cur.wheel] : [];
   $("radSect").hidden = !wl.length; if (!wl.length) return;
   const alt = altLay(), fm = new Map((cur.fields || []).map(f => [f.label, f]));
   const pin = alt ? wl.filter(l => { const f = fm.get(l); return !!f && pinEff(f); }) : [], rest = wl.filter(l => !pin.includes(l));
-  const ed = wheelUi(), hand = alt && Number(cur.a.wh) === 1, max = Number(cur.a.wheelSize) || 13;
+  const ed = wheelUi(), hand = alt && Number(cur.a.wh) === 1, max = Number(cur.a.wheelSize) || 13, keep = keepCap();
   const chip = (l, fx) => {
     const wp = wheelPend[l], fd = fm.get(l);
-    return h("span", { class: (fx ? "fx" : "") + (ed ? " hasx" : "") + (wp ? " pend" : ""), title: (fd ? fieldTip(fd) + "\n\n" : "") + (fx ? "📌 Steht bei jedem Dreh drauf" : hand ? "Von dir bestückt" : alt ? "Diesmal zufällig dabei" : "Diesmal für seine Kategorie gezogen") },
+    return h("span", { class: (fx ? "fx" : "") + (ed ? " hasx" : "") + (wp ? " pend" : ""), title: (fd ? fieldTip(fd) + "\n\n" : "") + (fx ? "📌 Steht bei jedem Dreh drauf" : alt && keep ? "Bleibt drauf, bis es drankommt" : hand ? "Von dir bestückt" : alt ? "Diesmal zufällig dabei" : "Diesmal für seine Kategorie gezogen") },
       (fx ? "📌 " : "") + l,
-      ed ? h("button", { type: "button", class: "wx", text: wp ? "…" : "✕", "aria-label": `${l} vom Rad werfen`, title: `${l} vom Rad werfen: steht beim nächsten Dreh nicht drauf (danach wird wieder gemischt)`, onclick: () => wheelCmd("drop", l) }) : null);
+      ed ? h("button", { type: "button", class: "wx", text: wp ? "…" : "✕", "aria-label": `${l} vom Rad werfen`, title: `${l} vom Rad werfen: kommt nicht als Ersatz zurück, bis du neu mischst oder es selbst wieder draufpackst`, onclick: () => wheelCmd("drop", l) }) : null);
   };
   $("onRad").replaceChildren(...pin.map(l => chip(l, true)), ...rest.map(l => chip(l, false)));
   $("radCount").textContent = alt ? `– ${wl.length} von ${max} Feldern${hand ? " · von Hand bestückt" : ""}` : `– ${wl.length} Felder`;
+  const stay = "Das Rad bleibt stehen: Nach jedem Dreh fliegt nur das getroffene Feld runter und bekommt an seiner Stelle einen zufälligen Ersatz (📌 angepinnte bleiben drauf). Was gerade gesperrt ist (z. B. gleiche Gruppe läuft noch), setzt so lange aus.";
   $("radHint").textContent = !alt ? "Je Kategorie eins, auf dem Rad verdeckt. Wird vor jedem Dreh neu gezogen."
+    : keep ? (hand ? `Von dir bestückt${wl.length < max ? `, ${max - wl.length} ${max - wl.length === 1 ? "Platz" : "Plätze"} frei (unten bei den Feldern „＋ aufs Rad“)` : ""}. ` : `📌 = immer dabei${isModCode(secret) ? "" : " (anpinnen unten bei den Feldern)"}. `) + stay + (ed ? " ✕ = vom Rad werfen, „＋ aufs Rad“ unten bei den Feldern." : "")
     : hand ? `Von dir bestückt: Der nächste Dreh nimmt genau diese Felder${wl.length < max ? `, ${max - wl.length} ${max - wl.length === 1 ? "Platz" : "Plätze"} frei (unten bei den Feldern „＋ aufs Rad“)` : ""}. Danach wird wieder gemischt.`
     : `📌 = immer dabei${isModCode(secret) ? "" : " (anpinnen unten bei den Feldern)"}. Die anderen ${rest.length} werden vor jedem Dreh neu aus den angeschalteten gezogen.${ed ? " ✕ = vom Rad werfen, dann unten bei den Feldern „＋ aufs Rad“: So bleibt es für den nächsten Dreh, wie du es baust." : ""}`;
-  const ba = $("btnWheelAuto"); ba.hidden = !(ed && hand); ba.disabled = !!wheelPend["§auto"]; ba.textContent = wheelPend["§auto"] ? "🎲 wird gemischt…" : "🎲 Zufällig neu mischen";
+  const ba = $("btnWheelAuto"); ba.hidden = !(ed && (hand || keep)); ba.disabled = !!wheelPend["§auto"]; ba.textContent = wheelPend["§auto"] ? "🎲 wird gemischt…" : "🎲 Zufällig neu mischen";
 }
 // 📌 (10:30): angepinnt = steht im alten Layout bei jedem Dreh drauf (solange an). Standard: feste (f) und optionale (o), sonst wie m00ri es gesetzt hat.
 const pinEff = (f) => pinPend[f.label] ? !!pinPend[f.label].v : f.pinx !== null && f.pinx !== undefined ? !!f.pinx : f.kind === "f" || f.kind === "o";
 const pinCap = () => !!cur && String(cur.a.caps || "").split(",").includes("pin");
 const wheelCap = () => !!cur && String(cur.a.caps || "").split(",").includes("wheel");
+const keepCap = () => !!cur && String(cur.a.caps || "").split(",").includes("keep");   // 14:00: Rad bleibt stehen (altes Layout)
 const wheelUi = () => !isModCode(secret) && altLay() && wheelCap();  // 13.12. 11:30: Rad von Hand bestücken (nur m00ri, nur altes Layout)
 function wheelCmd(op, label) {
   const k = label || "§auto";
@@ -1723,9 +1727,9 @@ function fieldRow(f, active, wheel, kat) {                           // kat: Rad
   let wb = null;                                                      // 13.12. 11:30: Rad von Hand bestücken
   if (wheelUi()) {
     const wp = wheelPend[f.label], full = wheel.size >= (Number(cur.a.wheelSize) || 13), why = cur.a.wx && typeof cur.a.wx === "object" ? cur.a.wx[f.label] : "";
-    if (onWheel) wb = h("button", { type: "button", class: "wb drop" + (wp ? " pend" : ""), text: wp ? "…" : "✕ runter", title: `${f.label} vom Rad werfen: steht beim nächsten Dreh nicht drauf (danach wird wieder gemischt)`, onclick: () => wheelCmd("drop", f.label) });
+    if (onWheel) wb = h("button", { type: "button", class: "wb drop" + (wp ? " pend" : ""), text: wp ? "…" : "✕ runter", title: `${f.label} ${keepCap() ? "vom Rad werfen: kommt nicht als Ersatz zurück, bis du neu mischst oder es selbst wieder draufpackst" : "vom Rad werfen: steht beim nächsten Dreh nicht drauf (danach wird wieder gemischt)"}`, onclick: () => wheelCmd("drop", f.label) });
     else if (!full) wb = h("button", { type: "button", class: "wb add" + (wp ? " pend" : ""), text: wp ? "…" : "＋ aufs Rad", disabled: !on || !!why,
-      title: !on ? `${f.label} ist aus: erst anschalten, dann aufs Rad packen` : why ? `Geht gerade nicht: ${f.label} ${why}` : `${f.label} aufs Rad packen: steht beim nächsten Dreh drauf`, onclick: () => wheelCmd("add", f.label) });
+      title: !on ? `${f.label} ist aus: erst anschalten, dann aufs Rad packen` : why ? `Geht gerade nicht: ${f.label} ${why}` : `${f.label} aufs Rad packen: ${keepCap() ? "bleibt drauf, bis es drankommt" : "steht beim nächsten Dreh drauf"}`, onclick: () => wheelCmd("add", f.label) });
   }
   return h("div", { class: "frow" + (on ? "" : " off") + (f.style ? " st-" + f.style : "") + (onWheel ? " onwheel" : "") },
     h("div", { class: "fl", title: fieldTip(f) }, h("b", { text: f.label }), tags.length ? h("div", { class: "ftags" }, tags) : null),
@@ -1748,8 +1752,8 @@ function renderFields() {
   if (wl.length) $("wantTxt").textContent = `⏳ Vorgemerkt: ${wl.map(l => l + " " + (want()[l] ? "an" : "aus")).join(", ")}. ` + (wantSent ? "Wird gerade ans Rad geschickt…" : up ? "Geht gleich ans Rad." : "Geht ans Rad, sobald es erreichbar ist (OBS mit dem Rad läuft).");
   $("fieldsCount").textContent = list.length ? `${active} von ${list.length} an` : "";
   const lead = cats && altLay()                                      // [kurzer Text, ausführlich als Tooltip]
-    ? [`Altes Layout: ${size} Felder pro Dreh (📌 angepinnte + Rest zufällig), breiter = kommt öfter. Aus = ${pinCap() ? "kommt sofort vom Rad" : "kommt ab dem nächsten Dreh nicht mehr aufs Rad"}. Mindestens 2 bleiben an.`,
-       `Pro Dreh stehen ${size} Felder mit Namen auf dem Rad, unterschiedlich breit (breiter = kommt öfter): die angepinnten (Standard: KITTN GIFTET, CHAT-DUELL und angeschaltete optionale) und der Rest zufällig.`]
+    ? [`Altes Layout: ${size} Felder (📌 angepinnte + Rest zufällig)${keepCap() ? ", das Rad bleibt stehen: nach jedem Dreh wird nur das getroffene Feld ersetzt" : ""}, breiter = kommt öfter. Aus = ${pinCap() ? "kommt sofort vom Rad" : "kommt ab dem nächsten Dreh nicht mehr aufs Rad"}. Mindestens 2 bleiben an.`,
+       `Pro Dreh stehen ${size} Felder mit Namen auf dem Rad, unterschiedlich breit (breiter = kommt öfter): die angepinnten (Standard: KITTN GIFTET, CHAT-DUELL und angeschaltete optionale) und der Rest zufällig.${keepCap() ? " Das Rad bleibt stehen: Nach jedem Dreh fliegt nur das getroffene Feld runter (angepinnte bleiben) und bekommt an seiner Stelle einen zufälligen Ersatz." : ""}`]
     : cats
     ? ["Pro Dreh ein Feld je Kategorie, verdeckt. Aus = kommt nicht aufs Rad. Optionale starten aus, an = in ihrer Kategorie 3× so oft. Mindestens 2 bleiben an.",
        "Auf dem Rad steht nur das Zeichen der Kategorie, jede ist ein gleich großes Stück. Das Feld dahinter wird verdeckt gezogen."]
@@ -1784,7 +1788,7 @@ function renderFields() {
     const d = h("details", { class: "fgroup", open: !!store.potOpen },
       h("summary", { "data-label": "§topf" }, h("b", { text: "Im Topf" }),
         h("span", { text: `${pot.length} im Topf, ${pot.filter(fieldOn).length} an` + (wheel.size ? ` · ${onWheel} gerade auf dem Rad` : "") })),
-      h("p", { class: "fgd", text: `Daraus wird das Rad bei jedem Dreh zufällig aufgefüllt. Aus = fliegt aus dem Topf und kommt nicht mehr aufs Rad.` + (wheel.size ? "" : " Noch kein Dreh, deshalb ist noch nichts markiert.") }),
+      h("p", { class: "fgd", text: (keepCap() ? "Daraus kommt der zufällige Ersatz, wenn ein Feld vom Rad drankommt." : "Daraus wird das Rad bei jedem Dreh zufällig aufgefüllt.") + " Aus = fliegt aus dem Topf und kommt nicht mehr aufs Rad." + (wheel.size ? "" : " Noch kein Dreh, deshalb ist noch nichts markiert.") }),
       h("div", { class: "flist" }, pot.map(f => fieldRow(f, active, wheel))));
     d.addEventListener("toggle", () => { if (!!store.potOpen !== d.open) { store.potOpen = d.open; saveStore(); } });
     groups.push(d);
