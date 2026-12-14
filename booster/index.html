@@ -53,7 +53,7 @@
 <body>
 <main>
   <h1>📦 Booster-Liste</h1>
-  <p class="sub">Wer Subs gegiftet hat, der Reihe nach. Oben = jetzt dran. Pro offenem Booster TIMEOUT oder NICHTS drücken: blinkt im Stream, die Zahl geht eins runter. ✔ nimmt den ganzen Eintrag weg.</p>
+  <p class="sub">Wer Subs gegiftet hat, der Reihe nach. Oben = jetzt dran. Pro offenem Booster TIMEOUT oder NICHTS drücken: blinkt im Stream, die Zahl geht eins runter. Bei 0 ist der Name weg.</p>
 
   <section id="setup" class="card" hidden>
     <b>Einrichtung</b>
@@ -380,8 +380,7 @@ function render() {
     const mk = (cls, txt, title, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = txt; b.title = title; b.onclick = () => fn(b); return b; };
     bx.append(
       mk("to", "TIMEOUT", "1 Booster offen: TIMEOUT (blinkt im Stream)", (b) => act("res", { id, r: "t" }, b)),
-      mk("ni", "NICHTS", "1 Booster offen: NICHTS (blinkt im Stream)", (b) => act("res", { id, r: "n" }, b)),
-      mk("al", "✔", "Ganzen Eintrag wegnehmen, ohne Anzeige", (b) => act("done", { id }, b)));
+      mk("ni", "NICHTS", "1 Booster offen: NICHTS (blinkt im Stream)", (b) => act("res", { id, r: "n" }, b)));
     d.append(pos, t, bx);
     return d;
   });
