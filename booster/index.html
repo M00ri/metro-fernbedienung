@@ -57,8 +57,8 @@
 
   <section id="setup" class="card" hidden>
     <b>Einrichtung</b>
-    <p class="hint">Gleicher Geheimcode wie beim Metro-Rad. Den ganzen OBS-Link einfügen geht auch. Bleibt nur in diesem Browser.</p>
-    <div class="form"><input id="codeIn" class="name" type="password" autocomplete="off" placeholder="Geheimcode oder OBS-Link"><button id="codeBtn" type="button">Speichern</button></div>
+    <p class="hint">Am einfachsten: den Booster-Link von m00ri öffnen, dann muss hier nichts rein. Sonst Geheimcode wie beim Metro-Rad oder ganzer OBS-Link. Bleibt nur in diesem Browser.</p>
+    <div class="form"><input id="codeIn" class="name" type="password" autocomplete="off" placeholder="Booster-Link, Geheimcode oder OBS-Link"><button id="codeBtn" type="button">Speichern</button></div>
     <div class="msg" id="codeMsg"></div>
   </section>
 
@@ -74,8 +74,9 @@
       <div class="form"><input id="addName" class="name" maxlength="25" placeholder="Name"><input id="addN" class="num" type="number" min="1" max="100" value="1" aria-label="Anzahl Booster"><button id="addBtn" type="button">Eintragen</button></div>
       <p class="hint">Steht der Name schon in der Liste, wird seine Zahl größer.</p>
     </details>
+    <div class="undo"><button id="shareBtn" type="button">🔗 Link für Mods kopieren</button><span>gleiche Seite, nichts eintippen · nur per DM schicken · geht nur für die Booster-Liste, nicht fürs Rad</span></div>
     <details>
-      <summary>Code</summary>
+      <summary>Zugang</summary>
       <p class="hint" id="codeSrc"></p>
       <button id="codeChange" type="button">Anderen Code eintragen</button>
     </details>
@@ -268,11 +269,13 @@ const LS = "boosterAbhaken";
 let store = {}; try { store = JSON.parse(localStorage.getItem(LS) || "{}") || {}; } catch (e) { store = {}; }
 const saveStore = () => { try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) {} };
 const rid = () => Math.random().toString(36).slice(2, 12).padEnd(10, "0");
-function parseCode(raw) {                                          // Code allein oder ganzer OBS-Link mit remote=
+function parseCode(raw) {                                          // Booster-Link, Code allein oder ganzer OBS-Link mit remote=
   raw = String(raw || "").trim();
+  const lk = /[#&?]b=([0-9a-f]{48})(?![0-9a-f])/i.exec(raw) || /^([0-9a-f]{48})$/i.exec(raw);
+  if (lk) return { link: lk[1].toLowerCase() };
   const m = /[?&]remote=([^&#\s]+)/.exec(raw); if (m) { try { raw = decodeURIComponent(m[1]); } catch (e) { raw = m[1]; } }
   raw = raw.replace(/\s+/g, "").toLowerCase();                     // wie die Fernbedienung
-  if (/^mod-/i.test(raw)) return { err: "Das ist ein Mod-Code. Hier geht nur m00ris Hauptcode." };
+  if (/^mod-/i.test(raw)) return { err: "Das ist ein Mod-Code fürs Rad. Hier geht der Booster-Link von m00ri." };
   if (!/^[A-Za-z0-9_-]{12,64}$/.test(raw)) return { err: "Das sieht nicht nach dem Geheimcode aus." };
   return { code: raw };
 }
@@ -280,21 +283,27 @@ function codeFromRemote() {                                        // Fernbedien
   try { const r = JSON.parse(localStorage.getItem("metroRadFernbedienung") || "{}"); const p = parseCode(r && r.secret); return p.code || ""; } catch (e) { return ""; }
 }
 
-let SECRET = "", TOPIC = "", links = [], cur = null, pend = new Map(), lastSig = "", insts = {}, t0 = Date.now();
+let MAIN = "", KEY2 = "", SHARE = "", TOPIC = "", links = [], cur = null, pend = new Map(), lastSig = "", insts = {}, t0 = Date.now();
 function showSetup(msg) { $("setup").hidden = false; $("app").hidden = true; if (msg) say("codeMsg", "b", msg); }
 function say(id, cls, t) { const e = $(id); e.className = "msg" + (cls ? " " + cls : ""); e.textContent = t || ""; }
 $("codeBtn").onclick = () => {
   const p = parseCode($("codeIn").value);
   if (p.err) { say("codeMsg", "b", p.err); return; }
-  store.secret = p.code; saveStore(); $("codeIn").value = ""; location.reload();
+  store = p.link ? { link: p.link } : { secret: p.code }; saveStore(); $("codeIn").value = "";
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}   // alten Link aus der Adresszeile, sonst gewinnt der beim Neuladen
+  location.reload();
 };
 $("codeIn").onkeydown = (e) => { if (e.key === "Enter") $("codeBtn").click(); };
 $("codeChange").onclick = () => { showSetup(); };
 
-function start(code, src) {
-  SECRET = code; TOPIC = "bo-" + hexOf(sha256(utf8("booster|" + SECRET))).slice(0, 24);
+const linkOf = (code) => hexOf(sha256(utf8("booster|" + code))).slice(0, 24) + hmacHex(code, "booster-link|1").slice(0, 24);
+function start(acc, src) {                                         // acc: { code } (Hauptcode) oder { link } (Booster-Link = Topic + eigener Schlüssel)
+  const l = acc.link || linkOf(acc.code);
+  MAIN = acc.code || ""; TOPIC = "bo-" + l.slice(0, 24); KEY2 = l.slice(24);
+  SHARE = location.origin + location.pathname + "#b=" + l;
+  try { history.replaceState(null, "", location.pathname + location.search + "#b=" + l); } catch (e) {}   // Adresszeile = der Link zum Weitergeben
   $("setup").hidden = true; $("app").hidden = false;
-  $("codeSrc").textContent = src === "remote" ? "Code aus deiner Metro-Fernbedienung übernommen." : "Code hier eingetragen.";
+  $("codeSrc").textContent = src === "link" ? "Zugang über den Booster-Link." : src === "remote" ? "Code aus deiner Metro-Fernbedienung übernommen." : "Code hier eingetragen.";
   links = (new URLSearchParams(location.search).get("mqtt") === "aus" ? [] : ["wss://broker.hivemq.com:8884/mqtt", "wss://broker.emqx.io:8084/mqtt"]).map((u) => mqttLink(u, {
     onMessage: (topic, text) => { if (topic === TOPIC + "-st") onStatus(text); },
     onState: (s) => { renderConn(); if (s === "open") send("hello"); },
@@ -305,7 +314,7 @@ function start(code, src) {
   setInterval(renderConn, 2000);
   renderConn();
 }
-const sign = (p) => hmacHex(SECRET, "booster|" + p);
+const sign = (p) => hmacHex(MAIN || KEY2, "booster|" + p);   // Hauptcode (geht auch mit alten Widgets) oder Booster-Link
 // Zweiter Weg wie beim Metro-Rad: ntfy.sh (Port 443). Status kommt von dort, wenn das Widget kein MQTT hat;
 // Befehle gehen dorthin, wenn das Widget kein MQTT hat, hier MQTT fehlt oder über MQTT nach 2,5 s keine Antwort kam.
 const NTFY = "https://ntfy.sh";
@@ -330,7 +339,7 @@ function send(c, a) {                                              // Befehl üb
 }
 function onStatus(text) {
   let env, p; try { env = JSON.parse(text); p = JSON.parse(env.p); } catch (e) { return; }
-  if (!p || p.c !== "status" || typeof env.s !== "string" || sign(env.p) !== env.s || !p.a || !Array.isArray(p.a.q)) return;   // nicht vom Widget (falscher Code)
+  if (!p || p.c !== "status" || (MAIN ? env.s : env.s2) !== sign(env.p) || !p.a || !Array.isArray(p.a.q)) return;   // nicht vom Widget (falscher Code)
   if (p.a.inst) {                                                 // zwei Widgets mit demselben Code gleichzeitig? (z. B. offener Test-Tab)
     const at = Number(p.a.at) || 0, i = insts[p.a.inst] || (insts[p.a.inst] = { f: at, l: at });
     i.f = Math.min(i.f, at); i.l = Math.max(i.l, at);
@@ -342,7 +351,7 @@ function onStatus(text) {
   const fresh = !cur || Number(p.t) > cur.t;
   cur = { t: Number(p.t) || 0, a: p.a, seen: Date.now() };
   const r = p.a.reply && pend.get(p.a.reply);
-  if (r) { pend.delete(p.a.reply); clearTimeout(r.to); clearTimeout(r.fb); lastSig = ""; if (p.a.msg) say("msg", /^(Steht|Nichts|Name|Chat-Verlauf)/.test(p.a.msg) ? "b" : "g", p.a.msg); }
+  if (r) { pend.delete(p.a.reply); clearTimeout(r.to); clearTimeout(r.fb); lastSig = ""; if (p.a.msg) say("msg", /^(Steht|Nichts|Name|Chat-Verlauf|Schon)/.test(p.a.msg) ? "b" : "g", p.a.msg); }
   else if (p.a.msg && /^(Nachgeholt|Chat-Verlauf)/.test(p.a.msg) && Date.now() - (Number(p.a.at) || 0) < 60000) say("msg", /^Nachgeholt/.test(p.a.msg) ? "g" : "b", p.a.msg);   // Nachholen beim Start
   const sig = JSON.stringify([p.a.q, p.a.more, p.a.d]);
   if (fresh && sig !== lastSig) { lastSig = sig; render(); }       // nur neu aufbauen, wenn sich die Liste geändert hat (sonst springen die Knöpfe weg)
@@ -353,7 +362,7 @@ function renderConn() {
   const o = links.filter((l) => l.state === "open").length, nt = ntOpen();
   $("dMq").className = "dot" + (o || nt ? " ok" : "");
   $("tMq").textContent = o || nt ? `Verbunden (MQTT ${o}/${links.length} · ntfy ${nt ? "an" : "aus"})` : "Keine Verbindung, versuche es weiter …";
-  if (!cur) { $("dW").className = "dot warn"; $("tW").textContent = Date.now() - t0 > 60000 ? "Widget: keine Meldung. Läuft es in OBS? Sonst Code prüfen (unten)." : "Widget: noch keine Meldung (läuft es in OBS?)"; return; }
+  if (!cur) { $("dW").className = "dot warn"; $("tW").textContent = Date.now() - t0 > 60000 ? "Widget: keine Meldung. Läuft es in OBS? Sonst Zugang prüfen (unten)." : "Widget: noch keine Meldung (läuft es in OBS?)"; return; }
   const age = Date.now() - (Number(cur.a.at) || cur.seen), live = age < 75000;
   $("dW").className = "dot" + (live ? (cur.a.chat === "ok" ? " ok" : " warn") : "");
   $("tW").textContent = live ? `Widget läuft · Chat: ${cur.a.chat === "ok" ? "verbunden" : cur.a.chat}` : `Widget meldet sich nicht (zuletzt ${ago(age)}). Läuft OBS?`;
@@ -361,11 +370,12 @@ function renderConn() {
 function act(c, a, btn) {
   const s = send(c, a), n = s.n;
   if (btn) { btn.disabled = true; btn.textContent = "…"; }
-  pend.set(n, {
+  pend.set(n, { c, id: a && a.id,
     fb: s.nt ? 0 : setTimeout(() => { if (pend.has(n)) ntPost(s.body); }, 2500),   // keine Antwort über MQTT: nochmal über ntfy
     to: setTimeout(() => { pend.delete(n); say("msg", "b", "Keine Antwort vom Widget. Läuft es in OBS?"); lastSig = ""; render(); }, 12000),
   });
 }
+const pendRes = (id) => [...pend.values()].filter((x) => x.c === "res" && x.id === id).length;   // eigene Klicks, die noch unterwegs sind
 function render() {
   const box = $("list"), a = cur ? cur.a : null;
   if (!a) return;
@@ -379,8 +389,8 @@ function render() {
     const bx = document.createElement("span"); bx.className = "btns";
     const mk = (cls, txt, title, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = txt; b.title = title; b.onclick = () => fn(b); return b; };
     bx.append(
-      mk("to", "TIMEOUT", "1 Booster offen: TIMEOUT (blinkt im Stream)", (b) => act("res", { id, r: "t" }, b)),
-      mk("ni", "NICHTS", "1 Booster offen: NICHTS (blinkt im Stream)", (b) => act("res", { id, r: "n" }, b)));
+      mk("to", "TIMEOUT", "1 Booster offen: TIMEOUT (blinkt im Stream)", (b) => act("res", { id, r: "t", n: n - pendRes(id) }, b)),
+      mk("ni", "NICHTS", "1 Booster offen: NICHTS (blinkt im Stream)", (b) => act("res", { id, r: "n", n: n - pendRes(id) }, b)));
     d.append(pos, t, bx);
     return d;
   });
@@ -391,7 +401,12 @@ function render() {
   $("undoBox").hidden = !d;
   if (d) { $("undoTxt").textContent = d[3] ? `Zuletzt: ${d[3]} für ${d[1]}` : `Zuletzt abgehakt: ${d[2]} Booster für ${d[1]}`; $("undoBtn").disabled = false; $("undoBtn").textContent = "↶ zurückholen"; }
 }
-$("undoBtn").onclick = () => act("undo", {}, $("undoBtn"));
+$("undoBtn").onclick = () => { const d = cur && Array.isArray(cur.a.d) && cur.a.d[0]; act("undo", d && d[4] ? { at: d[4] } : {}, $("undoBtn")); };
+$("shareBtn").onclick = () => {
+  const ok = () => say("msg", "g", "Link kopiert. Nur per DM schicken, nicht in den Chat.");
+  const show = () => { window.prompt("Link für die Mods (kopieren):", SHARE); };
+  try { navigator.clipboard.writeText(SHARE).then(ok, show); } catch (e) { show(); }
+};
 $("catchBtn").onclick = () => { act("catchup", { min: 60 }, $("catchBtn")); setTimeout(() => { $("catchBtn").disabled = false; $("catchBtn").textContent = "⟲ Gifts der letzten Stunde nachholen"; }, 9000); };
 $("addBtn").onclick = () => {
   const name = $("addName").value.trim(), n = Math.round(Number($("addN").value));
@@ -401,9 +416,13 @@ $("addBtn").onclick = () => {
 };
 $("addName").onkeydown = (e) => { if (e.key === "Enter") $("addBtn").click(); };
 
-const own = parseCode(store.secret || "");
-if (store.secret && own.code) start(own.code, "own");
-else { const r = codeFromRemote(); if (r) start(r, "remote"); else showSetup(store.secret ? own.err : ""); }
+const own = parseCode(store.secret || ""), rc = codeFromRemote(), main = own.code || rc;
+const hm = /[#&]b=([0-9a-f]{48})(?![0-9a-f])/i.exec(location.hash), hl = hm ? hm[1].toLowerCase() : "";
+if (hl && !(main && linkOf(main) === hl)) { store = { link: hl }; saveStore(); }   // Booster-Link geöffnet (z. B. als Mod): merken
+if (store.link && /^[0-9a-f]{48}$/.test(store.link)) start({ link: store.link }, "link");
+else if (own.code) start({ code: own.code }, "own");
+else if (rc) start({ code: rc }, "remote");
+else showSetup(store.secret ? own.err : "");
 </script>
 </body>
 </html>
